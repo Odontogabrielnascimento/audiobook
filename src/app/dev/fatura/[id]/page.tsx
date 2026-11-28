@@ -43,7 +43,7 @@ export default async function FakeInvoice({ params }: { params: Promise<{ id: st
         invoiceUrl: `/dev/fatura/${p.asaas_payment_id}`,
       },
     });
-    redirect(event === "PAYMENT_OVERDUE" ? "/conta" : "/biblioteca");
+    redirect(event === "PAYMENT_OVERDUE" ? "/conta" : "/assinatura/confirmada");
   }
 
   const paid = ["RECEIVED", "CONFIRMED"].includes(pay.status);

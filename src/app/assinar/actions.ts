@@ -57,6 +57,7 @@ export async function startCheckout(_: CheckoutState, form: FormData): Promise<C
         description: `${config.appName} - assinatura ${plan.label.toLowerCase()}`,
         userId: user.id,
         cycle: plan.cycle,
+        successUrl: `${config.appUrl}/assinatura/confirmada`,
       });
       await query(
         `insert into subscriptions (user_id, asaas_subscription_id, billing_type, status, plan)

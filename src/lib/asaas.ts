@@ -68,9 +68,10 @@ export async function createSubscription(input: {
   description: string;
   userId: string;
   cycle?: "MONTHLY" | "YEARLY";
+  successUrl?: string;
 }) {
   if (isMock) return { id: `mock_sub_${randomUUID().slice(0, 8)}` };
-  return call<{ id: string }>("POST", "/subscriptions", {
+  const body = {
     customer: input.customerId,
     billingType: input.billingType,
     value: input.value,
@@ -78,7 +79,20 @@ export async function createSubscription(input: {
     cycle: input.cycle ?? "MONTHLY",
     description: input.description,
     externalReference: input.userId,
-  });
+  };
+  if (input.successUrl) {
+    // Retorno automatico ao site apos o pagamento. O Asaas exige que a URL seja do dominio
+    // cadastrado nos dados comerciais da conta; se recusar, cria a assinatura sem o retorno.
+    try {
+      return await call<{ id: string }>("POST", "/subscriptions", {
+        ...body,
+        callback: { successUrl: input.successUrl, autoRedirect: true },
+      });
+    } catch (err) {
+      console.warn("Asaas recusou a URL de retorno; criando assinatura sem ela.", err);
+    }
+  }
+  return call<{ id: string }>("POST", "/subscriptions", body);
 }
 
 export async function listSubscriptionPayments(subscriptionId: string): Promise<AsaasPayment[]> {
