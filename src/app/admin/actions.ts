@@ -7,6 +7,7 @@ import { getBookById, listChapters, slugify } from "@/lib/catalog";
 import { pool, query, queryOne } from "@/lib/db";
 import { deleteFile, isSafeKey } from "@/lib/storage";
 import { getSetting, setSetting } from "@/lib/settings";
+import { deleteAccount } from "@/lib/accounts";
 
 export type BookFormState = { error?: string; ok?: boolean } | undefined;
 
@@ -248,5 +249,23 @@ export async function saveAnnualOffer(_: OfferFormState, form: FormData): Promis
   await setSetting("annual_price", price.toFixed(2));
   await setSetting("annual_offer_until", until || null);
   revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+// ---- Usuarios ----
+
+export async function adminDeleteUser(userId: string) {
+  const me = await requireAdmin();
+  if (!UUID.test(userId) || userId === me.id) return { error: "Operação inválida." };
+  const target = await queryOne<{ role: string }>("select role from users where id = $1 and deleted_at is null", [userId]);
+  if (!target) return { error: "Conta não encontrada." };
+  if (target.role === "admin") return { error: "Contas de administrador não podem ser excluídas por aqui." };
+  try {
+    await deleteAccount(userId);
+  } catch (e) {
+    console.error(e);
+    return { error: "Não foi possível cancelar a assinatura no Asaas agora. Tente de novo." };
+  }
+  revalidatePath("/admin/usuarios");
   return { ok: true };
 }

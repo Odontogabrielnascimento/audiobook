@@ -13,7 +13,7 @@ export default async function Admin() {
   const [books, stats, usage] = await Promise.all([
     listBooks({ includeUnpublished: true }),
     queryOne<{ users: number; active: number; revenue: string }>(
-      `select (select count(*) from users where role = 'user')::int as users,
+      `select (select count(*) from users where role = 'user' and deleted_at is null)::int as users,
               (select count(*) from subscriptions where access_until > now())::int as active,
               (select coalesce(sum(value), 0) from payments
                 where status in ('RECEIVED', 'CONFIRMED') and due_date >= date_trunc('month', now())) as revenue`,
@@ -26,6 +26,7 @@ export default async function Admin() {
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-3xl font-semibold">Painel</h1>
         <div className="flex flex-wrap gap-2">
+          <Link href="/admin/usuarios" className="btn-ghost">Usuários</Link>
           <Link href="/admin/planos" className="btn-ghost">Planos</Link>
           <Link href="/admin/categorias" className="btn-ghost">Categorias</Link>
           <Link href="/admin/aparencia" className="btn-ghost">Aparência</Link>

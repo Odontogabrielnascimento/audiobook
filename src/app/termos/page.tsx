@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { DraftNotice, Fill, Prose } from "@/components/Footer";
+import { Fill, Prose } from "@/components/Footer";
 import { config, formatBRL } from "@/lib/config";
 
 export const metadata = { title: "Termos de uso" };
@@ -9,8 +9,7 @@ export default function Termos() {
   return (
     <div className="container-page max-w-3xl py-10">
       <h1 className="mb-2 text-4xl font-semibold">Termos de uso</h1>
-      <p className="mb-6 text-sm text-muted">Última atualização: <Fill value="" label="data da publicação" /></p>
-      <DraftNotice />
+      <p className="mb-6 text-sm text-muted">Última atualização: 28/11/2026</p>
       <div className="mt-8">
         <Prose>
           <h2>1. Quem somos</h2>
@@ -31,7 +30,7 @@ export default function Termos() {
           <ul>
             <li>O plano mensal custa {formatBRL(config.planPrice)} por mês. Quando houver oferta de plano anual, seu valor, desconto e prazo de validade serão informados na tela de assinatura antes da contratação. Os dois planos dão acesso a todo o catálogo disponível durante o período pago.</li>
             <li>O pagamento é feito por Pix ou cartão de crédito, processado pela Asaas Gestão Financeira Instituição de Pagamento S.A. Não armazenamos dados do seu cartão.</li>
-            <li>A assinatura se renova automaticamente ao fim de cada período (mês ou ano) até ser cancelada. No cartão, a cobrança é automática; no Pix, enviamos a cobrança do mês por e-mail.</li>
+            <li>A assinatura se renova automaticamente ao fim de cada período (mês ou ano) até ser cancelada. No cartão, a cobrança é automática; no Pix, enviamos a cobrança do período por e-mail.</li>
             <li>Se o pagamento não for confirmado em até {config.graceDays} dias após o vencimento, o acesso é suspenso até a regularização.</li>
             <li>Alterações de preço serão comunicadas com antecedência mínima de 30 dias e valerão a partir da renovação seguinte.</li>
           </ul>

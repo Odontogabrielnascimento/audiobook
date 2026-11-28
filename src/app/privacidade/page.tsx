@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { DraftNotice, Fill, Prose } from "@/components/Footer";
+import { Fill, Prose } from "@/components/Footer";
 import { config } from "@/lib/config";
 
 export const metadata = { title: "Política de privacidade" };
@@ -10,8 +10,7 @@ export default function Privacidade() {
   return (
     <div className="container-page max-w-3xl py-10">
       <h1 className="mb-2 text-4xl font-semibold">Política de privacidade</h1>
-      <p className="mb-6 text-sm text-muted">Última atualização: <Fill value="" label="data da publicação" /></p>
-      <DraftNotice />
+      <p className="mb-6 text-sm text-muted">Última atualização: 28/11/2026</p>
       <div className="mt-8">
         <Prose>
           <p>
@@ -74,7 +73,7 @@ export default function Privacidade() {
 
           <h2>7. Encarregado de dados</h2>
           <p>
-            Encarregado (DPO): <Fill value="" label="nome do encarregado" />, contato: {email}.
+            Encarregado (DPO): Gabriel Elias do Nascimento, contato: {email}.
           </p>
 
           <h2>8. Alterações</h2>
