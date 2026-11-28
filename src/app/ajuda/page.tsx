@@ -40,7 +40,7 @@ export default function Ajuda() {
           <p>
             Escreva para{" "}
             {config.supportEmail ? <a href={`mailto:${config.supportEmail}`}>{config.supportEmail}</a> : <Fill value="" label="e-mail de suporte" />}.
-            Respondemos em dias úteis.
+            Responderemos de acordo com a disponibilidade do nosso time comercial em dias úteis.
           </p>
         </Prose>
       </div>
