@@ -11,7 +11,7 @@ const FAQ: [string, React.ReactNode][] = [
   ["Como pago?", <>Por Pix ou cartão de crédito. No cartão, a cobrança se repete sozinha todo mês. No Pix, você recebe a cobrança do mês por e-mail e paga pelo aplicativo do banco.</>],
   ["Quando o acesso é liberado?", <>Assim que o pagamento é confirmado. No Pix costuma levar poucos minutos; no cartão, é quase imediato.</>],
   ["Como cancelo?", <>Em <Link href="/conta">Minha conta</Link>, toque em “Cancelar assinatura”. Você continua ouvindo até o fim do período já pago e não há novas cobranças.</>],
-  ["Posso pedir reembolso?", <>Sim, em até 7 dias depois da contratação, como garante o Código de Defesa do Consumidor (art. 49). Escreva para o nosso contato abaixo.</>],
+  ["Posso pedir reembolso?", <>Sim, em até 7 dias depois da primeira contratação, como garante o Código de Defesa do Consumidor (art. 49). O reembolso vale uma vez por CPF. Escreva para o nosso contato abaixo.</>],
   ["Como instalo no celular?", <>No Android, abra o site no Chrome, toque no menu (⋮) e em “Adicionar à tela inicial”. No iPhone, abra no Safari, toque em Compartilhar e em “Adicionar à Tela de Início”.</>],
   ["O app guarda onde eu parei?", <>Sim. A posição é salva automaticamente e vale em qualquer aparelho em que você entrar com a mesma conta.</>],
   ["Posso ouvir sem internet?", <>Ainda não. Por enquanto é preciso estar conectado.</>],

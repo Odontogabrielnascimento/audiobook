@@ -43,6 +43,7 @@ export default function Termos() {
               conforme o art. 49 do Código de Defesa do Consumidor. Para isso, escreva para{" "}
               <Fill value={config.supportEmail} label="e-mail de suporte" />.
             </li>
+            <li>O reembolso pelo direito de arrependimento vale para a primeira contratação de cada CPF. Novas assinaturas feitas pelo mesmo CPF depois de um reembolso não dão direito a outro.</li>
             <li>Fora desse prazo, não há reembolso proporcional de períodos já iniciados.</li>
           </ul>
 
