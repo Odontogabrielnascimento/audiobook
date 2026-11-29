@@ -112,8 +112,8 @@ export default async function Admin() {
   );
 }
 
-// Limite de armazenamento a comparar (Supabase gratuito: 1 GB). Ajuste com STORAGE_LIMIT_GB.
-const LIMIT_GB = Number(process.env.STORAGE_LIMIT_GB || "1");
+// Limite de armazenamento a comparar (Supabase Pro: 100 GB incluídos). Ajuste com STORAGE_LIMIT_GB.
+const LIMIT_GB = Number(process.env.STORAGE_LIMIT_GB || "100");
 
 function fmtSize(bytes: number) {
   const gb = bytes / 1024 ** 3;
