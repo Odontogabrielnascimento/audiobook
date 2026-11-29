@@ -13,6 +13,7 @@ export function Footer() {
           </p>
         </div>
         <nav className="flex flex-wrap gap-x-5 gap-y-2">
+          <Link href="/missoes" className="hover:text-ink">Missões</Link>
           <Link href="/ajuda" className="hover:text-ink">Ajuda</Link>
           <Link href="/termos" className="hover:text-ink">Termos de uso</Link>
           <Link href="/privacidade" className="hover:text-ink">Privacidade</Link>

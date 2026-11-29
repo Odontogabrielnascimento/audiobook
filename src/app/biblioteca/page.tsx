@@ -11,6 +11,7 @@ import {
 import { config, formatBRL, formatDuration } from "@/lib/config";
 import { OfferBanner } from "@/components/OfferBanner";
 import { WelcomeNotice } from "@/components/WelcomeNotice";
+import { MissionCard } from "@/components/MissionCard";
 import { getAnnualOffer } from "@/lib/plans";
 
 export const metadata = { title: "Início" };
@@ -83,6 +84,7 @@ export default async function Biblioteca({ searchParams }: { searchParams: Promi
       <Shelf title="Quero ouvir" eyebrow="Sua lista" href="/estante?aba=quero" books={wantList} />
       {!access && <div id="ouca-gratis" className="scroll-mt-20"><Shelf title="Ouça grátis" eyebrow="Para conhecer" books={free} /></div>}
       <Shelf title="Novidades" eyebrow="Acabaram de chegar" books={recent} />
+      <div className="container-page mb-12"><MissionCard /></div>
       <Shelf title="Mais ouvidos" eyebrow="Em alta" books={popular} />
       {byCategory.map(({ c, books }) => (
         <Shelf key={c.id} title={c.name} href={`/categoria/${c.slug}`} books={books} />

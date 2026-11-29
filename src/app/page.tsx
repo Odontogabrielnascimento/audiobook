@@ -6,6 +6,7 @@ import { listBooks } from "@/lib/catalog";
 import { config, formatBRL } from "@/lib/config";
 import { heroImageUrl } from "@/lib/settings";
 import { OfferBanner } from "@/components/OfferBanner";
+import { MissionCard } from "@/components/MissionCard";
 
 const FEATURES = [
   ["Todo o catálogo", "Ouça quantos livros quiser, sem limite de horas."],
@@ -61,6 +62,8 @@ export default async function Home() {
           </div>
         </section>
       )}
+
+      <div className="container-page pb-12"><MissionCard /></div>
 
       <section className="container-page grid gap-4 pb-16 sm:grid-cols-2 lg:grid-cols-4">
         {FEATURES.map(([t, d]) => (

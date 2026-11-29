@@ -165,3 +165,13 @@ alter table subscriptions add column if not exists plan text not null default 'm
 do $$ begin
   alter table subscriptions add constraint subscriptions_plan_check check (plan in ('monthly', 'yearly'));
 exception when duplicate_object then null; end $$;
+
+-- ===== Missoes =====
+-- Registro de quando alguem copia o codigo Pix ou a chave Pix na pagina de missoes
+create table if not exists mission_events (
+  id         bigserial primary key,
+  kind       text not null check (kind in ('pix_code', 'pix_key')),
+  user_id    uuid references users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create index if not exists mission_events_created_idx on mission_events (created_at desc);
