@@ -10,7 +10,7 @@ export function MissionCard() {
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">Missões · {missions.places}</p>
         <h2 className="mt-2 text-2xl font-semibold leading-tight sm:text-3xl">A cada R$ 5, uma refeição para uma criança</h2>
         <p className="mt-2 text-sm text-ink/80">
-          O Sarça Play apoia o projeto missionário da {missions.org} {missions.placesIn}. A cada R$ 5 em doações, você
+          O Sarça Play apoia o projeto missionário da <strong className="font-semibold text-ink">{missions.org}</strong> {missions.placesIn}. A cada R$ 5 em doações, você
           contribui com uma refeição por dia para uma criança.
         </p>
       </div>

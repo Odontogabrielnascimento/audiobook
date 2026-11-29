@@ -9,7 +9,7 @@ export default function Missoes() {
       <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">Missões · {missions.places}</p>
       <h1 className="mt-2 text-4xl font-semibold leading-tight sm:text-5xl">A cada R$ 5, uma refeição para uma criança</h1>
       <p className="mt-4 max-w-2xl text-lg text-ink/80">
-        O Sarça Play apoia o projeto missionário da {missions.org}, que cuida de crianças {missions.placesIn}. A cada
+        O Sarça Play apoia o projeto missionário da <strong className="font-semibold text-ink">{missions.org}</strong>, que cuida de crianças {missions.placesIn}. A cada
         R$ 5 em doações, você contribui com uma refeição por dia para uma criança.
       </p>
 
@@ -32,7 +32,7 @@ export default function Missoes() {
             <CopyButton text={missions.pixKey} track="pix_key" label="Copiar chave Pix" className="btn-ghost mt-3 w-full" />
           </div>
           <div className="space-y-1 text-sm text-muted">
-            <p>Recebedor: <span className="text-ink">{missions.org}</span></p>
+            <p>Recebedor: <strong className="font-semibold text-ink">{missions.org}</strong></p>
             <p>O valor você escolhe no aplicativo do banco. A doação é avulsa: para ajudar todo mês, é só repetir.</p>
           </div>
         </div>
