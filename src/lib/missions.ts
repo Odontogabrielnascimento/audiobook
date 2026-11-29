@@ -8,4 +8,5 @@ export const missions = {
   pixPayload:
     "00020126440014br.gov.bcb.pix0122missoesatos1@gmail.com5204000053039865802BR5923COMUNIDADE EVANG ATOS 16007GUAXUPE62070503***6304E3AF",
   qrImage: "/brand/missoes-pix.svg",
+  logo: "/brand/atos1.webp",
 };
