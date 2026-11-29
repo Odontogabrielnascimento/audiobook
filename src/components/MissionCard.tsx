@@ -7,8 +7,11 @@ export function MissionCard() {
     <section className="flex flex-col gap-4 rounded-3xl border border-accent/30 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"
       style={{ background: "linear-gradient(120deg, rgba(244,163,64,0.12), rgba(28,21,18,0.6))" }} aria-label="Missões">
       <div className="flex max-w-2xl items-start gap-4">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={missions.logo} alt={`Logo da ${missions.org}`} width={64} height={64} className="h-14 w-14 shrink-0 rounded-full ring-1 ring-white/15 sm:h-16 sm:w-16" />
+        <a href={missions.instagram} target="_blank" rel="noopener noreferrer" aria-label={`Instagram da ${missions.org} (abre em nova aba)`}
+          className="shrink-0 rounded-full transition hover:scale-105 hover:ring-2 hover:ring-accent">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={missions.logo} alt={`Logo da ${missions.org}`} width={64} height={64} className="h-14 w-14 rounded-full ring-1 ring-white/15 sm:h-16 sm:w-16" />
+        </a>
         <div>
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">Missões · {missions.places}</p>
         <h2 className="mt-2 text-2xl font-semibold leading-tight sm:text-3xl">A cada R$ 5, uma refeição para uma criança</h2>

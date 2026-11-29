@@ -6,8 +6,12 @@ export const metadata = { title: "Missões", description: `Doe pelo Pix para o p
 export default function Missoes() {
   return (
     <div className="container-page max-w-3xl py-10">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={missions.logo} alt={`Logo da ${missions.org}`} width={96} height={96} className="mb-5 h-20 w-20 rounded-full ring-1 ring-white/15 sm:h-24 sm:w-24" />
+      <a href={missions.instagram} target="_blank" rel="noopener noreferrer" aria-label={`Instagram da ${missions.org} (abre em nova aba)`}
+        className="mb-5 inline-flex items-center gap-3 rounded-full pr-4 transition hover:text-accent">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={missions.logo} alt={`Logo da ${missions.org}`} width={96} height={96} className="h-20 w-20 rounded-full ring-1 ring-white/15 sm:h-24 sm:w-24" />
+        <span className="text-sm text-muted">@ce.atos1 no Instagram</span>
+      </a>
       <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">Missões · {missions.places}</p>
       <h1 className="mt-2 text-4xl font-semibold leading-tight sm:text-5xl">A cada R$ 5, uma refeição para uma criança</h1>
       <p className="mt-4 max-w-2xl text-lg text-ink/80">
