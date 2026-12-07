@@ -269,3 +269,80 @@ export async function adminDeleteUser(userId: string) {
   revalidatePath("/admin/usuarios");
   return { ok: true };
 }
+
+// ---- Cortesia (acesso gratis por um prazo) ----
+
+export async function adminSetCourtesy(userId: string, period: string, note: string) {
+  await requireAdmin();
+  if (!UUID.test(userId)) return { error: "Operação inválida." };
+  const intervals: Record<string, string> = { "7d": "7 days", "30d": "30 days", "3m": "3 months", "6m": "6 months", "1y": "1 year" };
+  if (period === "remove") {
+    await query("update users set courtesy_until = null, courtesy_note = null where id = $1", [userId]);
+  } else if (intervals[period]) {
+    // Soma ao prazo atual se a cortesia ainda estiver valendo
+    await query(
+      `update users set courtesy_until = greatest(coalesce(courtesy_until, now()), now()) + $2::interval,
+              courtesy_note = nullif($3, '')
+        where id = $1 and deleted_at is null`,
+      [userId, intervals[period], note.trim().slice(0, 200)],
+    );
+  } else {
+    return { error: "Prazo inválido." };
+  }
+  revalidatePath("/admin/usuarios");
+  return { ok: true };
+}
+
+// ---- Cupons ----
+
+export type CouponFormState = { error?: string; ok?: boolean } | undefined;
+
+export async function createCoupon(_: CouponFormState, form: FormData): Promise<CouponFormState> {
+  await requireAdmin();
+  const { normalizeCode } = await import("@/lib/coupons");
+  const code = normalizeCode(String(form.get("code") || ""));
+  const kind = form.get("kind") === "fixed" ? "fixed" : "percent";
+  const amount = Number(String(form.get("amount") || "").replace(",", "."));
+  const plans = ["monthly", "yearly"].includes(String(form.get("plans"))) ? String(form.get("plans")) : "all";
+  const duration = form.get("duration") === "forever" ? "forever" : "first";
+  const validUntil = String(form.get("valid_until") || "") || null;
+  const maxUsesRaw = String(form.get("max_uses") || "").trim();
+  const maxUses = maxUsesRaw ? Number(maxUsesRaw) : null;
+
+  if (!/^[A-Z0-9_-]{3,30}$/.test(code)) return { error: "Código: de 3 a 30 letras, números, - ou _ (sem espaço nem acento)." };
+  if (!(amount > 0)) return { error: "Informe o valor do desconto." };
+  if (kind === "percent" && amount >= 100) return { error: "Desconto de 100% não é aceito. Para dar acesso grátis, use a cortesia em Usuários." };
+  if (kind === "fixed" && amount > 1000) return { error: "Valor de desconto alto demais." };
+  if (validUntil && !/^\d{4}-\d{2}-\d{2}$/.test(validUntil)) return { error: "Data inválida." };
+  if (maxUses !== null && !(Number.isInteger(maxUses) && maxUses > 0)) return { error: "Limite de usos: um número inteiro maior que zero, ou deixe vazio." };
+
+  try {
+    await query(
+      `insert into coupons (code, kind, amount, plans, duration, valid_until, max_uses)
+       values ($1, $2, $3, $4, $5, $6, $7)`,
+      [code, kind, amount, plans, duration, validUntil, maxUses],
+    );
+  } catch (e) {
+    if ((e as { code?: string }).code === "23505") return { error: "Já existe um cupom com esse código." };
+    throw e;
+  }
+  revalidatePath("/admin/cupons");
+  return { ok: true };
+}
+
+export async function toggleCoupon(id: string, active: boolean) {
+  await requireAdmin();
+  if (!UUID.test(id)) return;
+  await query("update coupons set active = $2 where id = $1", [id, active]);
+  revalidatePath("/admin/cupons");
+}
+
+export async function deleteCoupon(id: string) {
+  await requireAdmin();
+  if (!UUID.test(id)) return { error: "Operação inválida." };
+  const used = await queryOne<{ n: number }>("select count(*)::int as n from coupon_redemptions where coupon_id = $1", [id]);
+  if (used && used.n > 0) return { error: "Este cupom já foi usado. Desative em vez de excluir, para manter o histórico." };
+  await query("delete from coupons where id = $1", [id]);
+  revalidatePath("/admin/cupons");
+  return { ok: true };
+}

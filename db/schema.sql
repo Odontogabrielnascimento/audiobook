@@ -175,3 +175,42 @@ create table if not exists mission_events (
   created_at timestamptz not null default now()
 );
 create index if not exists mission_events_created_idx on mission_events (created_at desc);
+
+-- ===== Cortesia e cupons =====
+-- Cortesia: acesso gratis liberado pelo Admin ate uma data (independe do Asaas)
+alter table users add column if not exists courtesy_until timestamptz;
+alter table users add column if not exists courtesy_note text;
+
+-- Cupons de desconto digitados na tela de assinatura
+create table if not exists coupons (
+  id          uuid primary key default gen_random_uuid(),
+  code        text not null unique,
+  kind        text not null check (kind in ('percent', 'fixed')),
+  amount      numeric(10, 2) not null check (amount > 0),
+  plans       text not null default 'all' check (plans in ('all', 'monthly', 'yearly')),
+  duration    text not null default 'first' check (duration in ('first', 'forever')),
+  valid_until date,
+  max_uses    integer check (max_uses is null or max_uses > 0),
+  active      boolean not null default true,
+  created_at  timestamptz not null default now()
+);
+
+-- Uso de cupom: criado ao gerar a cobranca, marcado como pago quando o pagamento confirma
+create table if not exists coupon_redemptions (
+  id                    bigserial primary key,
+  coupon_id             uuid not null references coupons(id) on delete cascade,
+  user_id               uuid references users(id) on delete set null,
+  asaas_subscription_id text,
+  plan                  text not null,
+  full_price            numeric(10, 2) not null,
+  paid_price            numeric(10, 2) not null,
+  paid_at               timestamptz,
+  created_at            timestamptz not null default now()
+);
+create index if not exists coupon_redemptions_coupon_idx on coupon_redemptions (coupon_id);
+create index if not exists coupon_redemptions_sub_idx on coupon_redemptions (asaas_subscription_id);
+
+-- Desconto so na 1a cobranca: depois do pagamento, o valor da assinatura volta a full_price
+alter table subscriptions add column if not exists coupon_code text;
+alter table subscriptions add column if not exists full_price numeric(10, 2);
+alter table subscriptions add column if not exists restore_price_pending boolean not null default false;

@@ -9,7 +9,7 @@ export default function Termos() {
   return (
     <div className="container-page max-w-3xl py-10">
       <h1 className="mb-2 text-4xl font-semibold">Termos de uso</h1>
-      <p className="mb-6 text-sm text-muted">Última atualização: 28/11/2026</p>
+      <p className="mb-6 text-sm text-muted">Última atualização: 07/12/2026</p>
       <div className="mt-8">
         <Prose>
           <h2>1. Quem somos</h2>
@@ -29,6 +29,7 @@ export default function Termos() {
           <h2>3. Assinatura e pagamento</h2>
           <ul>
             <li>O plano mensal custa {formatBRL(config.planPrice)} por mês. Quando houver oferta de plano anual, seu valor, desconto e prazo de validade serão informados na tela de assinatura antes da contratação. Os dois planos dão acesso a todo o catálogo disponível durante o período pago.</li>
+            <li>Cupons de desconto, quando houver, mostram na tela de assinatura, antes do pagamento, o valor com desconto e se ele vale só na primeira cobrança ou em todas. Cada cupom pode ser usado uma vez por pessoa e pode ter prazo e quantidade limitados.</li>
             <li>O pagamento é feito por Pix ou cartão de crédito, processado pela Asaas Gestão Financeira Instituição de Pagamento S.A. Não armazenamos dados do seu cartão.</li>
             <li>A assinatura se renova automaticamente ao fim de cada período (mês ou ano) até ser cancelada. No cartão, as renovações são cobradas automaticamente. No Pix, o primeiro pagamento é feito na hora da assinatura; nas renovações, enviamos a nova cobrança por e-mail antes do vencimento, e ela também fica disponível em “Minha conta”.</li>
             <li>Se o pagamento não for confirmado em até {config.graceDays} dias após o vencimento, o acesso é suspenso até a regularização.</li>

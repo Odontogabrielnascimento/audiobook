@@ -28,6 +28,7 @@ export default async function Conta() {
     [user.id],
   );
   const accessOk = !!sub?.access_until && sub.access_until > new Date();
+  const courtesyOk = !!user.courtesy_until && user.courtesy_until > new Date();
   // Assinatura cancelada nao oferece pagar cobranca pendente (o Asaas a remove ao cancelar)
   const pending = sub?.status === "canceled" ? undefined : payments.find((p) => p.status === "PENDING" || p.status === "OVERDUE");
 
@@ -35,6 +36,7 @@ export default async function Conta() {
   if (user.role === "admin") statusText = "Administrador (acesso completo)";
   else if (sub?.status === "canceled") statusText = accessOk ? `Cancelada · acesso até ${formatDate(sub.access_until!)}` : "Cancelada";
   else if (accessOk) statusText = `Ativa · acesso garantido até ${formatDate(sub!.access_until!)}`;
+  else if (courtesyOk) statusText = `Cortesia · acesso liberado até ${formatDate(user.courtesy_until!)}, sem cobrança`;
   else if (sub?.status === "overdue") statusText = "Pagamento em atraso";
   else if (sub) statusText = "Aguardando o primeiro pagamento";
 
@@ -61,7 +63,7 @@ export default async function Conta() {
           {pending?.invoice_url && (
             <a href={pending.invoice_url} className="btn-primary">Pagar cobrança em aberto</a>
           )}
-          {(!sub || sub.status === "canceled") && !accessOk && user.role !== "admin" && (
+          {(!sub || sub.status === "canceled") && !accessOk && !courtesyOk && user.role !== "admin" && (
             <Link href="/assinar" className="btn-primary">Assinar</Link>
           )}
           {sub && sub.status !== "canceled" && sub.asaas_subscription_id && (

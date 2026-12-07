@@ -117,6 +117,12 @@ export async function listSubscriptionPayments(subscriptionId: string): Promise<
   return res.data;
 }
 
+// Muda o valor das proximas cobrancas (e das pendentes ja geradas) da assinatura
+export async function updateSubscriptionValue(subscriptionId: string, value: number) {
+  if (isMock) return;
+  await call("POST", `/subscriptions/${subscriptionId}`, { value, updatePendingPayments: true });
+}
+
 export async function cancelSubscription(subscriptionId: string) {
   if (isMock) return;
   await call("DELETE", `/subscriptions/${subscriptionId}`);

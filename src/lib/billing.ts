@@ -17,6 +17,7 @@ const SUB_ENDED = new Set(["SUBSCRIPTION_DELETED", "SUBSCRIPTION_INACTIVATED"]);
 // Processa um evento do Asaas. Idempotente: o mesmo evento nao e aplicado duas vezes.
 export async function processAsaasEvent(evt: AsaasEvent) {
   const client = await pool.connect();
+  let paidUser: string | null = null;
   try {
     await client.query("begin");
 
@@ -69,6 +70,14 @@ export async function processAsaasEvent(evt: AsaasEvent) {
            where user_id = $1`,
           [userId, p.dueDate, config.graceDays],
         );
+        // Cupom usado nesta assinatura passa a contar como usado
+        if (p.subscription) {
+          await client.query(
+            "update coupon_redemptions set paid_at = now() where asaas_subscription_id = $1 and paid_at is null",
+            [p.subscription],
+          );
+        }
+        paidUser = userId;
       } else if (evt.event === "PAYMENT_OVERDUE") {
         await client.query(
           `update subscriptions set status = 'overdue', updated_at = now()
@@ -92,12 +101,34 @@ export async function processAsaasEvent(evt: AsaasEvent) {
     }
 
     await client.query("commit");
-    return { ok: true };
   } catch (err) {
     await client.query("rollback");
     throw err;
   } finally {
     client.release();
+  }
+  if (paidUser) await restoreFullPrice(paidUser);
+  return { ok: true };
+}
+
+// Cupom so na 1a cobranca: depois que ela e paga, a assinatura volta ao preco cheio no Asaas.
+// Se o Asaas falhar, fica marcado para tentar de novo no proximo pagamento ou sincronizacao.
+export async function restoreFullPrice(userId: string) {
+  const r = await pool.query<{ asaas_subscription_id: string; full_price: string }>(
+    `update subscriptions set restore_price_pending = false, updated_at = now()
+      where user_id = $1 and restore_price_pending and full_price is not null and asaas_subscription_id is not null
+        and exists (select 1 from payments where user_id = $1 and status in ('RECEIVED', 'CONFIRMED', 'RECEIVED_IN_CASH'))
+      returning asaas_subscription_id, full_price`,
+    [userId],
+  );
+  const row = r.rows[0];
+  if (!row) return;
+  try {
+    const { updateSubscriptionValue } = await import("./asaas");
+    await updateSubscriptionValue(row.asaas_subscription_id, Number(row.full_price));
+  } catch (err) {
+    console.error("Falha ao voltar a assinatura ao preço cheio no Asaas", err);
+    await pool.query("update subscriptions set restore_price_pending = true where user_id = $1", [userId]);
   }
 }
 
@@ -112,6 +143,7 @@ export async function syncSubscriptionFromAsaas(userId: string) {
   );
   const s = sub.rows[0];
   if (!s?.asaas_subscription_id) return;
+  await restoreFullPrice(userId); // retenta, se ficou pendente
   // So consulta quando ha algo pendente (sem acesso valido)
   if (s.access_until && s.access_until > new Date() && s.status === "active") return;
   try {

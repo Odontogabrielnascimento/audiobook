@@ -40,6 +40,7 @@ export default async function Admin() {
         <div className="flex flex-wrap gap-2">
           <Link href="/admin/usuarios" className="btn-ghost">Usuários</Link>
           <Link href="/admin/planos" className="btn-ghost">Planos</Link>
+          <Link href="/admin/cupons" className="btn-ghost">Cupons</Link>
           <Link href="/admin/categorias" className="btn-ghost">Categorias</Link>
           <Link href="/admin/aparencia" className="btn-ghost">Aparência</Link>
           <Link href="/admin/diagnostico" className="btn-ghost">Diagnóstico</Link>

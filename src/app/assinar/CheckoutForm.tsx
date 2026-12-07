@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { startCheckout, type CheckoutState } from "./actions";
+import { useActionState, useEffect, useState, useTransition } from "react";
+import { previewCoupon, startCheckout, type CheckoutState, type CouponPreview } from "./actions";
 
 function maskCPF(v: string) {
   const d = v.replace(/\D/g, "").slice(0, 11);
@@ -19,11 +19,25 @@ export type OfferView = {
   fullYear: string; // ex.: R$ 238,80
 } | null;
 
-export function CheckoutForm({ defaultCpf, monthly, offer }: { defaultCpf: string; monthly: string; offer: OfferView }) {
+const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+export function CheckoutForm({ defaultCpf, monthly, offer, defaultCoupon = "" }: { defaultCpf: string; monthly: string; offer: OfferView; defaultCoupon?: string }) {
   const [state, action, pending] = useActionState<CheckoutState, FormData>(startCheckout, undefined);
   const [cpf, setCpf] = useState(maskCPF(defaultCpf));
   const [plan, setPlan] = useState<"yearly" | "monthly">(offer ? "yearly" : "monthly");
   const [method, setMethod] = useState<"PIX" | "CREDIT_CARD">("PIX");
+  const [couponOpen, setCouponOpen] = useState(!!defaultCoupon);
+  const [code, setCode] = useState(defaultCoupon);
+  const [coupon, setCoupon] = useState<(CouponPreview & { code: string; plan: string }) | null>(null);
+  const [checking, startCheck] = useTransition();
+
+  const check = (c = code, p = plan) => {
+    if (!c.trim()) { setCoupon(null); return; }
+    startCheck(async () => setCoupon({ ...(await previewCoupon(c, p)), code: c, plan: p }));
+  };
+  // Cupom vindo do link (?cupom=) e reavaliado quando o plano muda
+  useEffect(() => { if (coupon || defaultCoupon) check(code, plan); }, [plan]); // eslint-disable-line react-hooks/exhaustive-deps
+  const applied = coupon?.ok && coupon.code === code && coupon.plan === plan ? coupon : null;
 
   const radio = "mt-1 h-4 w-4 shrink-0 accent-[var(--accent)]";
   const box = (on: boolean) => `card flex cursor-pointer gap-3 p-4 transition ${on ? "!border-accent ring-1 ring-accent" : ""}`;
@@ -100,9 +114,33 @@ export function CheckoutForm({ defaultCpf, monthly, offer }: { defaultCpf: strin
         </label>
       </fieldset>
 
+      <div>
+        {!couponOpen ? (
+          <button type="button" onClick={() => setCouponOpen(true)} className="text-sm text-accent underline">Tenho um cupom de desconto</button>
+        ) : (
+          <>
+            <label className="label" htmlFor="coupon">Cupom de desconto</label>
+            <div className="flex gap-2">
+              <input id="coupon" className="input uppercase" autoComplete="off" placeholder="CÓDIGO" value={code}
+                onChange={(e) => { setCode(e.target.value.toUpperCase()); setCoupon(null); }}
+                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); check(); } }} />
+              <button type="button" onClick={() => check()} className="btn-ghost shrink-0" disabled={checking || !code.trim()}>
+                {checking ? "..." : "Aplicar"}
+              </button>
+            </div>
+            {applied && <p className="mt-1.5 text-sm font-semibold text-accent">Cupom aplicado. {applied.summary}</p>}
+            {coupon && !coupon.ok && coupon.code === code && <p className="mt-1.5 text-sm text-danger">{coupon.error}</p>}
+          </>
+        )}
+        {/* So envia o cupom se ele foi validado para o plano escolhido */}
+        <input type="hidden" name="coupon" value={applied ? code : ""} />
+      </div>
+
       {state?.error && <p className="text-sm text-danger" role="alert">{state.error}</p>}
       <button className="btn-primary w-full !py-3.5 !text-base" disabled={pending}>
-        {pending ? "Gerando cobrança..." : plan === "yearly" && offer ? `Assinar o anual por ${offer.price}` : `Assinar o mensal por ${monthly}/mês`}
+        {pending ? "Gerando cobrança..."
+          : plan === "yearly" && offer ? `Assinar o anual por ${applied ? brl(applied.price) : offer.price}`
+          : `Assinar o mensal por ${applied ? brl(applied.price) : monthly}${applied ? "" : "/mês"}`}
       </button>
       <p className="text-center text-xs text-muted">
         Você será levado à página segura de pagamento. O acesso é liberado assim que o pagamento for confirmado.

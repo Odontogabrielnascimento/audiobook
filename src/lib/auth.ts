@@ -11,6 +11,7 @@ export type User = {
   cpf: string | null;
   role: "user" | "admin";
   asaas_customer_id: string | null;
+  courtesy_until: Date | null; // acesso gratis liberado pelo Admin
 };
 
 export type Subscription = {
@@ -32,7 +33,7 @@ export const getCurrentUser = cache(async (): Promise<User | null> => {
   const session = await getSession();
   if (!session) return null;
   const user = await queryOne<User & { password_changed_at: Date | null }>(
-    `select id, name, email, cpf, role, asaas_customer_id, password_changed_at
+    `select id, name, email, cpf, role, asaas_customer_id, courtesy_until, password_changed_at
        from users where id = $1 and deleted_at is null`,
     [session.userId],
   );
@@ -52,6 +53,7 @@ export async function getSubscription(userId: string) {
 
 export async function hasAccess(user: User) {
   if (user.role === "admin") return true;
+  if (user.courtesy_until && user.courtesy_until.getTime() > Date.now()) return true;
   const sub = await getSubscription(user.id);
   return !!sub?.access_until && sub.access_until.getTime() > Date.now();
 }

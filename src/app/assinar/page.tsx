@@ -8,14 +8,15 @@ import { syncSubscriptionFromAsaas } from "@/lib/billing";
 
 export const metadata = { title: "Assinar" };
 
-export default async function Assinar() {
-  const user = await requireUser("/assinar");
+export default async function Assinar({ searchParams }: { searchParams: Promise<{ cupom?: string }> }) {
+  const { cupom } = await searchParams;
+  const user = await requireUser(cupom ? `/assinar?cupom=${encodeURIComponent(cupom)}` : "/assinar");
   await syncSubscriptionFromAsaas(user.id);
   if (await hasAccess(user)) {
     return (
       <div className="container-page max-w-md py-12">
-        <h1 className="text-3xl font-semibold">Sua assinatura está ativa</h1>
-        <p className="mt-3 text-muted">Bom proveito.</p>
+        <h1 className="text-3xl font-semibold">Seu acesso está liberado</h1>
+        <p className="mt-3 text-muted">Todo o catálogo está disponível para você. Bom proveito.</p>
         <Link href="/biblioteca" className="btn-primary mt-6">Ir para a biblioteca</Link>
       </div>
     );
@@ -41,6 +42,7 @@ export default async function Assinar() {
       <div className="mt-6">
         <CheckoutForm
           defaultCpf={user.cpf ?? ""}
+          defaultCoupon={(cupom ?? "").slice(0, 40).toUpperCase()}
           monthly={formatBRL(config.planPrice)}
           offer={offer.active ? {
             price: formatBRL(offer.price),
