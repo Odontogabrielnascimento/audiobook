@@ -10,6 +10,7 @@ import { formatDuration } from "@/lib/config";
 import { queryOne } from "@/lib/db";
 import { BookActions } from "../BookActions";
 import { ChapterList } from "./ChapterList";
+import { AuthorWhatsApp } from "@/components/AuthorWhatsApp";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const book = await getBookBySlug((await params).slug);
@@ -90,6 +91,8 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
             <div className="mt-5">
               <BookActions bookId={book.id} loggedIn={!!user} canRate={access} shelf={shelf} myRating={myRating} />
             </div>
+            {/* SIMULACAO: numero ficticio */}
+            <AuthorWhatsApp phone="5535999990000" author={book.author} bookTitle={book.title} />
             {book.description && (
               <div className="mt-6 max-w-prose whitespace-pre-line leading-relaxed">{book.description}</div>
             )}
