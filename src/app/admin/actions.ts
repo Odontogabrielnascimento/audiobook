@@ -32,6 +32,36 @@ async function uniqueSlug(title: string, ignoreId?: string, table: "books" | "ca
 
 const UUID = /^[0-9a-f-]{36}$/;
 
+// Botoes de compra do livro fisico ou PDF (cada um ligado separadamente)
+function readSale(form: FormData) {
+  const authorSale = form.get("author_sale") === "on";
+  let phone = String(form.get("author_whatsapp") || "").replace(/\D/g, "");
+  if (phone.length === 10 || phone.length === 11) phone = "55" + phone; // DDD + numero
+  let url = String(form.get("store_url") || "").trim();
+  if (url && !/^https?:\/\//i.test(url)) url = "https://" + url;
+  const storeSale = form.get("store_sale") === "on";
+
+  if (phone && !/^55\d{10,11}$/.test(phone)) return { error: "WhatsApp do autor: informe DDD e número, ex.: (35) 99999-0000." };
+  if (authorSale && !phone) return { error: "Para ligar a venda com o autor, informe o WhatsApp dele." };
+  if (url) {
+    try {
+      const u = new URL(url);
+      if (!u.hostname.includes(".")) throw new Error();
+    } catch {
+      return { error: "Link da loja inválido. Cole o endereço completo da página do livro." };
+    }
+  }
+  if (storeSale && !url) return { error: "Para ligar a venda pela loja, cole o link da página do livro." };
+  return { authorSale, phone: phone || null, storeSale, url: url || null };
+}
+
+async function saveSale(bookId: string, sale: Exclude<ReturnType<typeof readSale>, { error: string }>) {
+  await query(
+    "update books set author_sale = $2, author_whatsapp = $3, store_sale = $4, store_url = $5 where id = $1",
+    [bookId, sale.authorSale, sale.phone, sale.storeSale, sale.url],
+  );
+}
+
 // Grava categorias e serie do livro a partir do formulario
 async function saveTaxonomy(bookId: string, form: FormData) {
   const categoryIds = form.getAll("categories").map(String).filter((id) => UUID.test(id));
@@ -76,11 +106,14 @@ export async function createBook(_: BookFormState, form: FormData): Promise<Book
   await requireAdmin();
   const b = readBook(form);
   if (!b.title || !b.author) return { error: "Título e autor são obrigatórios." };
+  const sale = readSale(form);
+  if ("error" in sale) return { error: sale.error };
   const [row] = await query<{ id: string }>(
     `insert into books (slug, title, author, narrator, description) values ($1, $2, $3, $4, $5) returning id`,
     [await uniqueSlug(b.title), b.title, b.author, b.narrator, b.description],
   );
   await saveTaxonomy(row.id, form);
+  await saveSale(row.id, sale);
   redirect(`/admin/livros/${row.id}`);
 }
 
@@ -88,11 +121,14 @@ export async function updateBook(bookId: string, _: BookFormState, form: FormDat
   await requireAdmin();
   const b = readBook(form);
   if (!b.title || !b.author) return { error: "Título e autor são obrigatórios." };
+  const sale = readSale(form);
+  if ("error" in sale) return { error: sale.error };
   await query(
     `update books set title = $2, author = $3, narrator = $4, description = $5 where id = $1`,
     [bookId, b.title, b.author, b.narrator, b.description],
   );
   await saveTaxonomy(bookId, form);
+  await saveSale(bookId, sale);
   revalidatePath(`/admin/livros/${bookId}`);
   return { ok: true };
 }

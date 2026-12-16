@@ -214,3 +214,9 @@ create index if not exists coupon_redemptions_sub_idx on coupon_redemptions (asa
 alter table subscriptions add column if not exists coupon_code text;
 alter table subscriptions add column if not exists full_price numeric(10, 2);
 alter table subscriptions add column if not exists restore_price_pending boolean not null default false;
+
+-- ===== Venda do livro fisico ou PDF (botoes na pagina do livro, ligados por livro no Admin) =====
+alter table books add column if not exists author_sale boolean not null default false;
+alter table books add column if not exists author_whatsapp text;
+alter table books add column if not exists store_sale boolean not null default false;
+alter table books add column if not exists store_url text;

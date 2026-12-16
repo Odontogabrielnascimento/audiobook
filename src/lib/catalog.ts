@@ -20,6 +20,10 @@ export type Book = {
   chapter_count: number;
   rating_avg: number | null;
   rating_count: number;
+  author_sale: boolean;
+  author_whatsapp: string | null;
+  store_sale: boolean;
+  store_url: string | null;
 };
 
 export type Chapter = {
@@ -48,6 +52,7 @@ export function coverUrl(b: { id: string; cover_key: string | null }) {
 // Consulta base de livros: duracao, faixas, serie e media de avaliacoes
 const BOOK_SELECT = `
   select b.id, b.slug, b.title, b.author, b.narrator, b.description, b.cover_key, b.published, b.featured, b.access,
+         b.author_sale, b.author_whatsapp, b.store_sale, b.store_url,
          b.series_id, b.series_position, s.name as series_name, s.slug as series_slug,
          coalesce(c.total_seconds, 0)::int as total_seconds,
          coalesce(c.chapter_count, 0)::int as chapter_count,

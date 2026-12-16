@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import type { BookFormState } from "./actions";
 
 type Book = {
@@ -13,7 +13,18 @@ type Book = {
   series_position?: number | null;
   featured?: boolean;
   access?: "subscribers" | "sample" | "free";
+  author_sale?: boolean;
+  author_whatsapp?: string | null;
+  store_sale?: boolean;
+  store_url?: string | null;
 };
+
+// Mostra o numero salvo (5535999990000) como (35) 99999-0000
+function showPhone(p?: string | null) {
+  const d = (p ?? "").replace(/^55/, "");
+  if (d.length < 10) return p ?? "";
+  return `(${d.slice(0, 2)}) ${d.slice(2, -4)}-${d.slice(-4)}`;
+}
 type Option = { id: string; name: string };
 
 export function BookForm({ action, book, submitLabel, categories, series, selectedCategories = [] }: {
@@ -26,9 +37,19 @@ export function BookForm({ action, book, submitLabel, categories, series, select
 }) {
   const [state, formAction, pending] = useActionState(action, undefined);
   const [seriesChoice, setSeriesChoice] = useState(book?.series_id ?? "");
+  const [authorSale, setAuthorSale] = useState(!!book?.author_sale);
+  const [storeSale, setStoreSale] = useState(!!book?.store_sale);
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form
+      className="space-y-4"
+      // Envia sem o reset automatico do React, para nao perder o que foi digitado quando houver erro
+      onSubmit={(e) => {
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        startTransition(() => formAction(data));
+      }}
+    >
       <div>
         <label className="label" htmlFor="title">Título</label>
         <input className="input" id="title" name="title" defaultValue={book?.title} required />
@@ -112,6 +133,39 @@ export function BookForm({ action, book, submitLabel, categories, series, select
           <span className="block text-xs text-muted">Aparece no carrossel do topo. Sem nenhum marcado, entram os mais recentes com capa.</span>
         </span>
       </label>
+
+      <fieldset className="space-y-2">
+        <legend className="label">Venda do livro físico ou PDF</legend>
+        <p className="-mt-1 text-xs text-muted">Botões na página do livro. Abrem em outra aba, sem parar o áudio. Desligado, o botão não aparece.</p>
+
+        <div className="rounded-2xl border border-line p-3 has-[:checked]:border-accent">
+          <label className="flex cursor-pointer items-center gap-3">
+            <input type="checkbox" name="store_sale" checked={storeSale} onChange={(e) => setStoreSale(e.target.checked)} className="h-4 w-4 accent-[var(--accent)]" />
+            <span>
+              <span className="block text-sm font-semibold">Vender pela minha loja</span>
+              <span className="block text-xs text-muted">Botão “Adquira este livro físico ou o PDF · Clique aqui”, com o link da sua loja.</span>
+            </span>
+          </label>
+          <div className={storeSale ? "mt-3" : "hidden"}>
+            <label className="label" htmlFor="store_url">Link da página do livro na loja</label>
+            <input className="input" id="store_url" name="store_url" inputMode="url" placeholder="https://sualoja.com.br/livro" defaultValue={book?.store_url ?? ""} />
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-line p-3 has-[:checked]:border-accent">
+          <label className="flex cursor-pointer items-center gap-3">
+            <input type="checkbox" name="author_sale" checked={authorSale} onChange={(e) => setAuthorSale(e.target.checked)} className="h-4 w-4 accent-[var(--accent)]" />
+            <span>
+              <span className="block text-sm font-semibold">Venda direta com o autor</span>
+              <span className="block text-xs text-muted">Botão que abre o WhatsApp do autor com uma mensagem pronta. O número fica visível para quem clicar.</span>
+            </span>
+          </label>
+          <div className={authorSale ? "mt-3" : "hidden"}>
+            <label className="label" htmlFor="author_whatsapp">WhatsApp do autor (com DDD)</label>
+            <input className="input" id="author_whatsapp" name="author_whatsapp" inputMode="tel" placeholder="(35) 99999-0000" defaultValue={showPhone(book?.author_whatsapp)} />
+          </div>
+        </div>
+      </fieldset>
 
       {state?.error && <p className="text-sm text-danger">{state.error}</p>}
       {state?.ok && <p className="text-sm text-accent">Salvo.</p>}
