@@ -43,7 +43,7 @@ export function BuyButtons({ authorWhatsapp, storeUrl, bookTitle }: {
             </svg>
           </Badge>
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold">Adquira este livro físico ou o PDF</span>
+            <span className="block text-sm font-semibold">Adquira o livro físico ou o PDF</span>
             <span className="block truncate text-xs text-muted">Clique aqui{host(storeUrl) ? ` · ${host(storeUrl)}` : ""}</span>
           </span>
           <Arrow />

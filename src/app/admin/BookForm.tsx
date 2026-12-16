@@ -143,7 +143,7 @@ export function BookForm({ action, book, submitLabel, categories, series, select
             <input type="checkbox" name="store_sale" checked={storeSale} onChange={(e) => setStoreSale(e.target.checked)} className="h-4 w-4 accent-[var(--accent)]" />
             <span>
               <span className="block text-sm font-semibold">Vender pela minha loja</span>
-              <span className="block text-xs text-muted">Botão “Adquira este livro físico ou o PDF · Clique aqui”, com o link da sua loja.</span>
+              <span className="block text-xs text-muted">Botão “Adquira o livro físico ou o PDF · Clique aqui”, com o link da sua loja.</span>
             </span>
           </label>
           <div className={storeSale ? "mt-3" : "hidden"}>
