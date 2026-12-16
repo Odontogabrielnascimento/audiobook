@@ -19,11 +19,14 @@ type Book = {
   store_url?: string | null;
 };
 
-// Mostra o numero salvo (5535999990000) como (35) 99999-0000
+// Mostra o numero salvo: brasileiro como (35) 99999-0000; de outro pais como +1 5551234567
 function showPhone(p?: string | null) {
-  const d = (p ?? "").replace(/^55/, "");
-  if (d.length < 10) return p ?? "";
-  return `(${d.slice(0, 2)}) ${d.slice(2, -4)}-${d.slice(-4)}`;
+  if (!p) return "";
+  if (/^55\d{10,11}$/.test(p)) {
+    const d = p.slice(2);
+    return `(${d.slice(0, 2)}) ${d.slice(2, -4)}-${d.slice(-4)}`;
+  }
+  return `+${p}`;
 }
 type Option = { id: string; name: string };
 
@@ -163,6 +166,7 @@ export function BookForm({ action, book, submitLabel, categories, series, select
           <div className={authorSale ? "mt-3" : "hidden"}>
             <label className="label" htmlFor="author_whatsapp">WhatsApp do autor (com DDD)</label>
             <input className="input" id="author_whatsapp" name="author_whatsapp" inputMode="tel" placeholder="(35) 99999-0000" defaultValue={showPhone(book?.author_whatsapp)} />
+            <p className="mt-1 text-xs text-muted">Fora do Brasil, comece com + e o código do país. Ex.: +1 555 123 4567 (EUA), +351 912 345 678 (Portugal).</p>
           </div>
         </div>
       </fieldset>
