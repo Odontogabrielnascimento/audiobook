@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { startTransition, useActionState, useState } from "react";
 import type { BookFormState } from "./actions";
+import { COUNTRIES, splitStored, type CountryId } from "@/lib/phone";
 
 type Book = {
   title: string;
@@ -19,15 +20,6 @@ type Book = {
   store_url?: string | null;
 };
 
-// Mostra o numero salvo: brasileiro como (35) 99999-0000; de outro pais como +1 5551234567
-function showPhone(p?: string | null) {
-  if (!p) return "";
-  if (/^55\d{10,11}$/.test(p)) {
-    const d = p.slice(2);
-    return `(${d.slice(0, 2)}) ${d.slice(2, -4)}-${d.slice(-4)}`;
-  }
-  return `+${p}`;
-}
 type Option = { id: string; name: string };
 
 export function BookForm({ action, book, submitLabel, categories, series, selectedCategories = [] }: {
@@ -42,6 +34,8 @@ export function BookForm({ action, book, submitLabel, categories, series, select
   const [seriesChoice, setSeriesChoice] = useState(book?.series_id ?? "");
   const [authorSale, setAuthorSale] = useState(!!book?.author_sale);
   const [storeSale, setStoreSale] = useState(!!book?.store_sale);
+  const stored = splitStored(book?.author_whatsapp);
+  const [country, setCountry] = useState<CountryId>(stored.country);
 
   return (
     <form
@@ -164,9 +158,17 @@ export function BookForm({ action, book, submitLabel, categories, series, select
             </span>
           </label>
           <div className={authorSale ? "mt-3" : "hidden"}>
-            <label className="label" htmlFor="author_whatsapp">WhatsApp do autor (com DDD)</label>
-            <input className="input" id="author_whatsapp" name="author_whatsapp" inputMode="tel" placeholder="(35) 99999-0000" defaultValue={showPhone(book?.author_whatsapp)} />
-            <p className="mt-1 text-xs text-muted">Fora do Brasil, comece com + e o código do país. Ex.: +1 555 123 4567 (EUA), +351 912 345 678 (Portugal).</p>
+            <label className="label" htmlFor="author_whatsapp">WhatsApp do autor</label>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <select name="author_country" aria-label="País do número" className="input sm:!w-52" value={country} onChange={(e) => setCountry(e.target.value as CountryId)}>
+                {COUNTRIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+              </select>
+              <input className="input" id="author_whatsapp" name="author_whatsapp" inputMode="tel"
+                placeholder={COUNTRIES.find((c) => c.id === country)?.placeholder} defaultValue={stored.national} />
+            </div>
+            <p className="mt-1 text-xs text-muted">
+              {country === "other" ? "Digite com + e o código do país." : "Escolha o país e digite o número sem o código do país."}
+            </p>
           </div>
         </div>
       </fieldset>

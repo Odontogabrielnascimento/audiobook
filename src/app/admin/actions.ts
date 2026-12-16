@@ -8,6 +8,7 @@ import { pool, query, queryOne } from "@/lib/db";
 import { deleteFile, isSafeKey } from "@/lib/storage";
 import { getSetting, setSetting } from "@/lib/settings";
 import { deleteAccount } from "@/lib/accounts";
+import { normalizePhone, type CountryId } from "@/lib/phone";
 
 export type BookFormState = { error?: string; ok?: boolean } | undefined;
 
@@ -35,20 +36,15 @@ const UUID = /^[0-9a-f-]{36}$/;
 // Botoes de compra do livro fisico ou PDF (cada um ligado separadamente)
 function readSale(form: FormData) {
   const authorSale = form.get("author_sale") === "on";
-  // Com "+" no inicio: numero internacional, usado como esta (ex.: +1 para EUA).
-  // Sem "+": numero brasileiro com DDD, e o app acrescenta o 55.
-  const rawPhone = String(form.get("author_whatsapp") || "").trim();
-  const intl = rawPhone.startsWith("+") || rawPhone.startsWith("00");
-  let phone = rawPhone.replace(/\D/g, "");
-  if (rawPhone.startsWith("00")) phone = phone.slice(2);
-  if (!intl && (phone.length === 10 || phone.length === 11)) phone = "55" + phone; // DDD + numero
+  const country = String(form.get("author_country") || "br") as CountryId;
+  const parsed = normalizePhone(country, String(form.get("author_whatsapp") || ""));
+  // Com a venda pelo autor desligada, um numero invalido nao impede salvar o resto (so e descartado)
+  if ("error" in parsed && authorSale) return { error: `WhatsApp do autor: ${parsed.error}` };
+  const phone = "phone" in parsed ? parsed.phone : "";
   let url = String(form.get("store_url") || "").trim();
   if (url && !/^https?:\/\//i.test(url)) url = "https://" + url;
   const storeSale = form.get("store_sale") === "on";
 
-  if (phone && !(intl ? /^[1-9]\d{7,14}$/.test(phone) : /^55\d{10,11}$/.test(phone))) {
-    return { error: "WhatsApp do autor: no Brasil, DDD e número, ex.: (35) 99999-0000. Fora do Brasil, comece com + e o código do país, ex.: +1 555 123 4567." };
-  }
   if (authorSale && !phone) return { error: "Para ligar a venda com o autor, informe o WhatsApp dele." };
   if (url) {
     try {
