@@ -36,16 +36,18 @@ const UUID = /^[0-9a-f-]{36}$/;
 // Botoes de compra do livro fisico ou PDF (cada um ligado separadamente)
 function readSale(form: FormData) {
   const authorSale = form.get("author_sale") === "on";
+  const courseSale = form.get("course_sale") === "on";
+  const needsPhone = authorSale || courseSale;
   const country = String(form.get("author_country") || "br") as CountryId;
   const parsed = normalizePhone(country, String(form.get("author_whatsapp") || ""));
   // Com a venda pelo autor desligada, um numero invalido nao impede salvar o resto (so e descartado)
-  if ("error" in parsed && authorSale) return { error: `WhatsApp do autor: ${parsed.error}` };
+  if ("error" in parsed && needsPhone) return { error: `WhatsApp do autor: ${parsed.error}` };
   const phone = "phone" in parsed ? parsed.phone : "";
   let url = String(form.get("store_url") || "").trim();
   if (url && !/^https?:\/\//i.test(url)) url = "https://" + url;
   const storeSale = form.get("store_sale") === "on";
 
-  if (authorSale && !phone) return { error: "Para ligar a venda com o autor, informe o WhatsApp dele." };
+  if (needsPhone && !phone) return { error: "Para ligar a venda com o autor, informe o WhatsApp dele." };
   if (url) {
     try {
       const u = new URL(url);
@@ -55,13 +57,13 @@ function readSale(form: FormData) {
     }
   }
   if (storeSale && !url) return { error: "Para ligar a venda pela loja, cole o link da página do livro." };
-  return { authorSale, phone: phone || null, storeSale, url: url || null };
+  return { authorSale, courseSale, phone: phone || null, storeSale, url: url || null };
 }
 
 async function saveSale(bookId: string, sale: Exclude<ReturnType<typeof readSale>, { error: string }>) {
   await query(
-    "update books set author_sale = $2, author_whatsapp = $3, store_sale = $4, store_url = $5 where id = $1",
-    [bookId, sale.authorSale, sale.phone, sale.storeSale, sale.url],
+    "update books set author_sale = $2, author_whatsapp = $3, store_sale = $4, store_url = $5, course_sale = $6 where id = $1",
+    [bookId, sale.authorSale, sale.phone, sale.storeSale, sale.url, sale.courseSale],
   );
 }
 

@@ -220,3 +220,5 @@ alter table books add column if not exists author_sale boolean not null default 
 alter table books add column if not exists author_whatsapp text;
 alter table books add column if not exists store_sale boolean not null default false;
 alter table books add column if not exists store_url text;
+-- Botao "Adquira a apostila do curso", pelo mesmo WhatsApp do autor
+alter table books add column if not exists course_sale boolean not null default false;

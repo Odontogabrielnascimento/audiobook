@@ -15,6 +15,7 @@ type Book = {
   featured?: boolean;
   access?: "subscribers" | "sample" | "free";
   author_sale?: boolean;
+  course_sale?: boolean;
   author_whatsapp?: string | null;
   store_sale?: boolean;
   store_url?: string | null;
@@ -33,6 +34,7 @@ export function BookForm({ action, book, submitLabel, categories, series, select
   const [state, formAction, pending] = useActionState(action, undefined);
   const [seriesChoice, setSeriesChoice] = useState(book?.series_id ?? "");
   const [authorSale, setAuthorSale] = useState(!!book?.author_sale);
+  const [courseSale, setCourseSale] = useState(!!book?.course_sale);
   const [storeSale, setStoreSale] = useState(!!book?.store_sale);
   const stored = splitStored(book?.author_whatsapp);
   const [country, setCountry] = useState<CountryId>(stored.country);
@@ -132,7 +134,7 @@ export function BookForm({ action, book, submitLabel, categories, series, select
       </label>
 
       <fieldset className="space-y-2">
-        <legend className="label">Venda do livro físico ou PDF</legend>
+        <legend className="label">Venda do livro físico, PDF ou apostila</legend>
         <p className="-mt-1 text-xs text-muted">Botões na página do livro. Abrem em outra aba, sem parar o áudio. Desligado, o botão não aparece.</p>
 
         <div className="rounded-2xl border border-line p-3 has-[:checked]:border-accent">
@@ -150,14 +152,17 @@ export function BookForm({ action, book, submitLabel, categories, series, select
         </div>
 
         <div className="rounded-2xl border border-line p-3 has-[:checked]:border-accent">
-          <label className="flex cursor-pointer items-center gap-3">
+          <p className="text-sm font-semibold">Venda com o autor, pelo WhatsApp</p>
+          <p className="mb-2 text-xs text-muted">Cada opção vira um botão que abre o WhatsApp do autor com uma mensagem pronta. O número fica visível para quem clicar.</p>
+          <label className="flex cursor-pointer items-center gap-3 py-1">
             <input type="checkbox" name="author_sale" checked={authorSale} onChange={(e) => setAuthorSale(e.target.checked)} className="h-4 w-4 accent-[var(--accent)]" />
-            <span>
-              <span className="block text-sm font-semibold">Venda direta com o autor</span>
-              <span className="block text-xs text-muted">Botão que abre o WhatsApp do autor com uma mensagem pronta. O número fica visível para quem clicar.</span>
-            </span>
+            <span className="text-sm">“Adquira o livro físico ou o PDF”</span>
           </label>
-          <div className={authorSale ? "mt-3" : "hidden"}>
+          <label className="flex cursor-pointer items-center gap-3 py-1">
+            <input type="checkbox" name="course_sale" checked={courseSale} onChange={(e) => setCourseSale(e.target.checked)} className="h-4 w-4 accent-[var(--accent)]" />
+            <span className="text-sm">“Adquira a apostila do curso”</span>
+          </label>
+          <div className={authorSale || courseSale ? "mt-3" : "hidden"}>
             <label className="label" htmlFor="author_whatsapp">WhatsApp do autor</label>
             <div className="flex flex-col gap-2 sm:flex-row">
               <select name="author_country" aria-label="País do número" className="input sm:!w-52" value={country} onChange={(e) => setCountry(e.target.value as CountryId)}>

@@ -93,6 +93,7 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
             </div>
             <BuyButtons
               authorWhatsapp={book.author_sale ? book.author_whatsapp : null}
+              courseWhatsapp={book.course_sale ? book.author_whatsapp : null}
               storeUrl={book.store_sale ? book.store_url : null}
               bookTitle={book.title}
             />
