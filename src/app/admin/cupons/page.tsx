@@ -1,3 +1,4 @@
+import { SubTabs } from "@/components/admin/SubTabs";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { config, formatBRL, formatDay } from "@/lib/config";
@@ -14,6 +15,7 @@ export default async function Cupons() {
 
   return (
     <div className="container-page max-w-3xl py-8">
+      <SubTabs group="planos" current="/admin/cupons" />
       <h1 className="mb-2 text-3xl font-semibold">Cupons de desconto</h1>
       <p className="mb-6 text-muted">
         A pessoa digita o código na tela de assinatura ou abre o link do cupom. Cada pessoa usa um cupom uma vez, e o uso só conta

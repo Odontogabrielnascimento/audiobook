@@ -9,17 +9,18 @@ const ITEMS: [string, string][] = [
   ["/admin/dashboard", "Dashboard"],
   ["/admin/usuarios", "Usuários"],
   ["/admin/planos", "Planos"],
-  ["/admin/cupons", "Cupons"],
   ["/admin/ranking", "Ranking"],
   ["/admin/categorias", "Categorias"],
   ["/admin/aparencia", "Aparência"],
-  ["/admin/diagnostico", "Diagnóstico"],
 ];
 
 export function AdminNav() {
   const path = usePathname();
   const active = (href: string) =>
-    href === "/admin" ? path === "/admin" || path.startsWith("/admin/livros/") && path !== "/admin/livros/novo" : path.startsWith(href);
+    href === "/admin" ? path === "/admin" || path.startsWith("/admin/livros/") && path !== "/admin/livros/novo"
+    : href === "/admin/planos" ? path.startsWith("/admin/planos") || path.startsWith("/admin/cupons")
+    : href === "/admin/aparencia" ? path.startsWith("/admin/aparencia") || path.startsWith("/admin/diagnostico") || path.startsWith("/admin/migracao")
+    : path.startsWith(href);
   return (
     <div className="border-b border-line">
       <nav className="container-page no-scrollbar flex items-center gap-1 overflow-x-auto py-2 text-sm font-semibold" aria-label="Admin">

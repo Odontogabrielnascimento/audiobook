@@ -1,3 +1,4 @@
+import { SubTabs } from "@/components/admin/SubTabs";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { heroImageUrl } from "@/lib/settings";
@@ -10,6 +11,7 @@ export default async function Aparencia() {
   const hero = await heroImageUrl();
   return (
     <div className="container-page max-w-3xl py-8">
+      <SubTabs group="aparencia" current="/admin/aparencia" />
       <h1 className="mb-2 text-3xl font-semibold">Aparência</h1>
       <p className="mb-6 text-muted">
         Banner da página de apresentação (para quem ainda não assinou). Use uma arte horizontal (16:9, mínimo 1920×1080),

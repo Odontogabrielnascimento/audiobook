@@ -1,3 +1,4 @@
+import { SubTabs } from "@/components/admin/SubTabs";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { config, formatBRL, formatDay } from "@/lib/config";
@@ -16,7 +17,8 @@ export default async function Planos() {
   const n = (p: string) => counts.find((c) => c.plan === p)?.n ?? 0;
 
   return (
-    <div className="container-page max-w-2xl py-8">
+    <div className="container-page max-w-3xl py-8">
+      <SubTabs group="planos" current="/admin/planos" />
       <h1 className="mb-6 text-3xl font-semibold">Planos</h1>
 
       <div className="mb-6 grid grid-cols-2 gap-3">
