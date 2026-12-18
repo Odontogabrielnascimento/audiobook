@@ -148,7 +148,11 @@ export async function dashboard(p: Period) {
     ),
   ]);
 
-  const clickBooks = await booksByIds(clicks.map((c) => c.book_id));
+  const [clickBooks, topBooks, listeners] = await Promise.all([
+    booksByIds(clicks.map((c) => c.book_id)),
+    ranking(days, { limit: 8 }),
+    topListeners(days),
+  ]);
   const cb = new Map(clickBooks.map((b) => [b.id, b]));
 
   return {
@@ -164,6 +168,31 @@ export async function dashboard(p: Period) {
       signups: fill(keys, signupsSeries),
       minutes: fill(keys, listenSeries),
     },
+    topBooks,
+    listeners,
     clicks: clicks.filter((c) => cb.has(c.book_id)).map((c) => ({ book: cb.get(c.book_id)!, store: c.store, author: c.author, course: c.course, total: c.store + c.author + c.course })),
   };
+}
+
+// Quem mais ouve no periodo: minutos por pessoa e em quais livros
+export async function topListeners(days: number, limit = 10) {
+  const people = await query<{ id: string; name: string | null; email: string; seconds: number; books: number; last: Date }>(
+    `select u.id, u.name, u.email, sum(ls.seconds)::int as seconds,
+            count(distinct ls.book_id)::int as books, max(ls.updated_at) as last
+       from listen_sessions ls join users u on u.id = ls.user_id and u.deleted_at is null
+      where ls.started_at > now() - make_interval(days => $1)
+      group by u.id having sum(ls.seconds) >= 60
+      order by seconds desc limit $2`,
+    [days, limit],
+  );
+  if (!people.length) return [];
+  const perBook = await query<{ user_id: string; book_id: string; title: string; slug: string; seconds: number }>(
+    `select ls.user_id, ls.book_id, b.title, b.slug, sum(ls.seconds)::int as seconds
+       from listen_sessions ls join books b on b.id = ls.book_id
+      where ls.user_id = any($1::uuid[]) and ls.started_at > now() - make_interval(days => $2)
+      group by ls.user_id, ls.book_id, b.title, b.slug
+      order by seconds desc`,
+    [people.map((p) => p.id), days],
+  );
+  return people.map((p) => ({ ...p, top: perBook.filter((r) => r.user_id === p.id).slice(0, 3) }));
 }

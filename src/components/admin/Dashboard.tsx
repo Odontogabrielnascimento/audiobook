@@ -162,6 +162,57 @@ export async function Dashboard({ period }: { period: Period }) {
           </ul>
           )}
         </Panel>
+        <Panel title="Livros mais ouvidos" sub={`Por minutos ouvidos em ${periodLabel}`}>
+          {d.topBooks.length === 0 ? (
+            <p className="text-sm text-muted">Ainda não há audição registrada neste período.</p>
+          ) : (
+            <ol className="space-y-3">
+              {d.topBooks.map((r, i) => (
+                <li key={r.book.id} className="flex items-center gap-3">
+                  <span className={`w-5 shrink-0 text-right text-sm font-bold tabular-nums ${i < 3 ? "text-accent" : "text-muted"}`}>{i + 1}</span>
+                  <div className="w-8 shrink-0"><Cover book={r.book} className="!rounded" /></div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <Link href={`/livro/${r.book.slug}`} className="truncate text-sm font-semibold hover:underline">{r.book.title}</Link>
+                      <p className="shrink-0 text-sm font-semibold tabular-nums">{hours(r.seconds)}</p>
+                    </div>
+                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10">
+                      <div className="h-full rounded-full bg-accent" style={{ width: `${(r.seconds / d.topBooks[0].seconds) * 100}%` }} />
+                    </div>
+                    <p className="mt-1 text-xs text-muted">{pl(r.listeners, "ouvinte", "ouvintes")} · {pl(r.plays, "reprodução", "reproduções")}{r.done ? ` · ${pl(r.done, "concluiu", "concluíram")}` : ""}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          )}
+          <Link href="/admin/ranking" className="mt-4 inline-block text-xs font-semibold text-accent underline">Ver ranking completo →</Link>
+        </Panel>
+        <Panel title="Quem mais ouve" sub={`Minutos por pessoa em ${periodLabel}`}>
+          {d.listeners.length === 0 ? (
+            <p className="text-sm text-muted">Ainda não há audição registrada neste período.</p>
+          ) : (
+            <ol className="divide-y divide-line">
+              {d.listeners.map((u, i) => (
+                <li key={u.id} className="flex gap-3 py-2.5 first:pt-0">
+                  <span className={`w-5 shrink-0 text-right text-sm font-bold tabular-nums ${i < 3 ? "text-accent" : "text-muted"}`}>{i + 1}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <Link href={`/admin/usuarios?q=${encodeURIComponent(u.email)}`} className="truncate text-sm font-semibold hover:underline">{u.name || u.email}</Link>
+                      <p className="shrink-0 text-sm font-semibold tabular-nums">{hours(u.seconds)}</p>
+                    </div>
+                    <p className="truncate text-xs text-muted">{u.email} · {pl(u.books, "livro", "livros")} · última vez {u.last.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" })}</p>
+                    <p className="mt-0.5 line-clamp-2 text-xs">
+                      {u.top.map((b, j) => (
+                        <span key={b.book_id}>{j ? " · " : ""}<Link href={`/livro/${b.slug}`} className="hover:underline">{b.title}</Link> <span className="text-muted">({hours(b.seconds)})</span></span>
+                      ))}
+                      {u.books > u.top.length && <span className="text-muted"> · +{u.books - u.top.length}</span>}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          )}
+        </Panel>
       </div>
     </div>
   );

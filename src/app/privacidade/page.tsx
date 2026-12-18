@@ -22,7 +22,7 @@ export default function Privacidade() {
           <ul>
             <li><strong>Cadastro:</strong> nome, e-mail e senha (guardada de forma criptografada, sem que possamos lê-la).</li>
             <li><strong>Cobrança:</strong> CPF, exigido para emitir a cobrança, e a situação dos pagamentos. Os dados do cartão são digitados diretamente na página do Asaas e não passam por nós.</li>
-            <li><strong>Uso do serviço:</strong> onde você parou em cada livro, sua estante e suas avaliações.</li>
+            <li><strong>Uso do serviço:</strong> onde você parou em cada livro, quanto tempo ouviu cada um, sua estante, suas avaliações e os cliques nos botões de compra de livros.</li>
             <li><strong>Segurança:</strong> endereço IP e horário de tentativas de login, para impedir acessos indevidos.</li>
           </ul>
 
