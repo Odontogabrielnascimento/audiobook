@@ -5,6 +5,7 @@ import { listBooks } from "@/lib/catalog";
 import { formatBRL, formatDuration } from "@/lib/config";
 import { query, queryOne } from "@/lib/db";
 import { storageUsage } from "@/lib/storage";
+import { DashboardMock } from "@/components/admin/DashboardMock";
 
 export const metadata = { title: "Admin" };
 
@@ -48,20 +49,7 @@ export default async function Admin() {
         </div>
       </div>
 
-      <div className="mb-8 grid grid-cols-2 gap-3 md:grid-cols-4">
-        {[
-          ["Livros", `${books.length}`, `${published} publicados · ${books.length - published} rascunhos`],
-          ["Cadastros", String(stats?.users ?? 0)],
-          ["Assinantes ativos", String(stats?.active ?? 0)],
-          ["Recebido no mês", formatBRL(Number(stats?.revenue ?? 0))],
-        ].map(([label, value, sub]) => (
-          <div key={label} className="card p-4">
-            <p className="text-xs text-muted">{label}</p>
-            <p className="mt-1 text-xl font-semibold tabular-nums sm:text-2xl">{value}</p>
-            {sub && <p className="mt-0.5 text-xs text-muted">{sub}</p>}
-          </div>
-        ))}
-      </div>
+      <DashboardMock books={books.filter((b) => b.cover_key && b.published)} />
 
       <div className="card mb-8 p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
