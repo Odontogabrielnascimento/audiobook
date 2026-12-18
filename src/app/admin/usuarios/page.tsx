@@ -13,15 +13,29 @@ type Row = {
   courtesy_until: Date | null; courtesy_note: string | null;
 };
 
-export default async function Usuarios({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+// Filtros (os numeros batem com o Dashboard: assinante ativo = pagou e o acesso ainda vale)
+const FILTERS = {
+  todos: ["Todos", "true"],
+  ativos: ["Assinantes ativos", "u.role = 'user' and s.access_until > now()"],
+  mensal: ["Mensal", "u.role = 'user' and s.access_until > now() and s.plan = 'monthly'"],
+  anual: ["Anual", "u.role = 'user' and s.access_until > now() and s.plan = 'yearly'"],
+  cortesia: ["Cortesia", "u.courtesy_until > now()"],
+  gratuitos: ["Gratuitos", "u.role = 'user' and (s.access_until is null or s.access_until <= now()) and (u.courtesy_until is null or u.courtesy_until <= now())"],
+} as const;
+type FilterKey = keyof typeof FILTERS;
+
+export default async function Usuarios({ searchParams }: { searchParams: Promise<{ q?: string; f?: string }> }) {
   const me = await requireAdmin();
-  const q = ((await searchParams).q ?? "").trim().slice(0, 100);
+  const sp = await searchParams;
+  const q = (sp.q ?? "").trim().slice(0, 100);
+  const f: FilterKey = sp.f && sp.f in FILTERS ? (sp.f as FilterKey) : "todos";
   const users = await query<Row>(
     `select u.id, u.name, u.email, u.role, u.created_at, u.courtesy_until, u.courtesy_note, s.plan, s.status, s.access_until
        from users u left join subscriptions s on s.user_id = u.id
       where u.deleted_at is null
         and ($1 = '' or u.name ilike '%' || $1 || '%' or u.email ilike '%' || $1 || '%')
-      order by u.created_at desc`,
+        and ${FILTERS[f][1]}
+      order by ${f === "todos" ? "u.created_at desc" : "s.access_until desc nulls last, u.created_at desc"}`,
     [q.replace(/[%_\\]/g, "")],
   );
   const now = new Date();
@@ -29,15 +43,25 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
   const situation = (u: Row) => {
     if (u.role === "admin") return "Administrador";
     if (courtesy(u) && !(u.access_until && u.access_until > now)) return `Cortesia até ${formatDate(u.courtesy_until!)}`;
-    if (u.access_until && u.access_until > new Date()) return `Assinante ${u.plan === "yearly" ? "anual" : "mensal"}${u.status === "canceled" ? " (cancelada)" : ""}`;
+    if (u.access_until && u.access_until > new Date()) return `Assinante ${u.plan === "yearly" ? "anual" : "mensal"}${u.status === "canceled" ? " (cancelada)" : ""} · até ${formatDate(u.access_until)}`;
     return "Conta gratuita";
   };
   return (
     <div className="container-page max-w-4xl py-8">
       <Link href="/admin" className="text-sm text-accent underline">← Painel</Link>
       <h1 className="mb-2 mt-4 text-3xl font-semibold">Usuários</h1>
-      <p className="mb-6 text-muted">{users.length} contas · {users.filter(courtesy).length} com cortesia. A cortesia libera todo o catálogo de graça pelo prazo escolhido, sem cobrança e sem passar pelo Asaas. Excluir cancela a assinatura e apaga os dados pessoais (LGPD); os pagamentos ficam guardados sem identificação.</p>
+      <p className="mb-6 text-muted">{users.length} {users.length === 1 ? "conta" : "contas"} · {users.filter(courtesy).length} com cortesia. A cortesia libera todo o catálogo de graça pelo prazo escolhido, sem cobrança e sem passar pelo Asaas. Excluir cancela a assinatura e apaga os dados pessoais (LGPD); os pagamentos ficam guardados sem identificação.</p>
+      <nav className="mb-3 flex flex-wrap gap-1 text-xs font-semibold">
+        {(Object.keys(FILTERS) as FilterKey[]).map((k) => (
+          <Link key={k} href={`?f=${k}${q ? `&q=${encodeURIComponent(q)}` : ""}`}
+            className={`rounded-full border px-3 py-1.5 ${k === f ? "border-ink bg-ink text-paper" : "border-line text-muted hover:text-ink"}`}>
+            {FILTERS[k][0]}
+          </Link>
+        ))}
+      </nav>
+      {f !== "todos" && <p className="mb-3 text-sm"><b>{users.length}</b> {users.length === 1 ? "conta" : "contas"} em “{FILTERS[f][0]}”.</p>}
       <form className="mb-4 flex gap-2">
+        {f !== "todos" && <input type="hidden" name="f" value={f} />}
         <input name="q" defaultValue={q} className="input" placeholder="Buscar por nome ou e-mail" />
         <button className="btn-ghost shrink-0">Buscar</button>
       </form>

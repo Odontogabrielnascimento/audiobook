@@ -6,15 +6,21 @@ import { dashboard, PERIODS, type Period } from "@/lib/stats";
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const n = (v: number) => v.toLocaleString("pt-BR");
 
-function Tile({ label, value, sub, delta }: { label: string; value: string; sub?: string; delta?: string }) {
-  return (
-    <div className="card p-4">
+function Tile({ label, value, sub, delta, href }: { label: string; value: string; sub?: string; delta?: string; href?: string }) {
+  const inner = (
+    <>
       <p className="text-xs text-muted">{label}</p>
       <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
       <p className="mt-0.5 text-xs text-muted">
         {delta && <span className="font-semibold text-ink">{delta}</span>}{delta && sub ? " · " : ""}{sub}
       </p>
-    </div>
+      {href && <p className="mt-2 text-xs font-semibold text-accent opacity-70 transition group-hover:opacity-100">Ver lista →</p>}
+    </>
+  );
+  return href ? (
+    <Link href={href} className="card group block p-4 transition hover:-translate-y-0.5 hover:border-accent">{inner}</Link>
+  ) : (
+    <div className="card p-4">{inner}</div>
   );
 }
 
@@ -121,7 +127,7 @@ export async function Dashboard({ period }: { period: Period }) {
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Tile label="Recebido no mês" value={brl(d.revenueThisMonth)} delta={pct(d.revenueThisMonth, d.revenueLastMonth)} sub={`${brl(d.revenueLastMonth)} em ${lastMonthName}`} />
-        <Tile label="Assinantes ativos" value={n(activeTotal)} delta={d.subs.new_in_period ? `+${d.subs.new_in_period}` : undefined} sub={`${n(d.subs.monthly)} mensal · ${n(d.subs.yearly)} anual`} />
+        <Tile href="/admin/usuarios?f=ativos" label="Assinantes ativos" value={n(activeTotal)} delta={d.subs.new_in_period ? `+${d.subs.new_in_period}` : undefined} sub={`${n(d.subs.monthly)} mensal · ${n(d.subs.yearly)} anual`} />
         <Tile label="Novos cadastros" value={n(d.signups.now)} delta={pct(d.signups.now, d.signups.before)} sub={`${pl(d.signups.converted, "virou assinante", "viraram assinantes")} (${convRate}%)`} />
         <Tile label="Tempo ouvido" value={hours(d.listen.seconds)} sub={d.listen.listeners ? `${pl(d.listen.listeners, "ouvinte", "ouvintes")} · ${hours(Math.round(d.listen.seconds / d.listen.listeners))} por pessoa` : "Sem audição no período"} />
       </div>
