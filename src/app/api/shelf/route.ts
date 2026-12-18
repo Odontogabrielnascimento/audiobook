@@ -13,5 +13,12 @@ export async function POST(req: Request) {
      on conflict (user_id, book_id) do update set status = 'finished', updated_at = now()`,
     [user.id, bookId],
   );
+  if (user.role !== "admin") {
+    await query(
+      `insert into book_completions (user_id, book_id)
+       select $1, id from books where id = $2 and published on conflict do nothing`,
+      [user.id, bookId],
+    );
+  }
   return new Response(null, { status: 204 });
 }

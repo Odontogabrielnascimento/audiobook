@@ -15,6 +15,22 @@ export function fmt(t: number) {
   return h ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
 }
 
+function ConnectionNotice({ notice, big }: { notice: { kind: "offline" | "back"; at: number } | null; big?: boolean }) {
+  if (!notice) return null;
+  const offline = notice.kind === "offline";
+  return (
+    <p role="status" aria-live="polite"
+      className={`${big ? "mt-4 text-sm" : "mt-1 text-xs"} flex items-start gap-2 rounded-xl px-3 py-2 ${offline ? "bg-surface text-ink" : "bg-accent/15 text-ink"}`}>
+      <span aria-hidden className={`mt-1 h-2 w-2 shrink-0 rounded-full ${offline ? "animate-pulse bg-amber-400" : "bg-emerald-400"}`} />
+      <span>
+        {offline
+          ? <>Sem internet. Guardamos onde você parou ({fmt(notice.at)}) e continuamos sozinhos quando a conexão voltar.</>
+          : <>Conexão de volta. Continuando de {fmt(notice.at)}.</>}
+      </span>
+    </p>
+  );
+}
+
 function PlayIcon({ playing, size = 20 }: { playing: boolean; size?: number }) {
   return playing ? (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden><rect x="6" y="5" width="4" height="14" rx="1.2" /><rect x="14" y="5" width="4" height="14" rx="1.2" /></svg>
@@ -95,6 +111,7 @@ export function PlayerBar() {
               <div className="h-full bg-accent transition-[width] duration-300" style={{ width: `${pct}%` }} />
             </div>
           </div>
+          <ConnectionNotice notice={p.notice} />
           {p.error && (
             p.error.startsWith("Fim da amostra") ? (
               <Link href="/assinar" className="mt-1 block rounded-xl bg-accent px-3 py-2 text-center text-xs font-semibold text-accent-ink">
@@ -159,6 +176,7 @@ export function PlayerBar() {
                 </button>
               </div>
 
+              <ConnectionNotice notice={p.notice} big />
               {p.error && <p className="mt-4 text-center text-sm text-danger">{p.error}</p>}
 
               <div className="mt-8 space-y-4">

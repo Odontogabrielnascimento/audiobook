@@ -1,3 +1,4 @@
+import { SaleLink } from "./SaleLink";
 // Botoes de compra do livro fisico ou PDF, ligados por livro no Admin.
 // Abrem em nova aba, para o player continuar tocando.
 
@@ -26,7 +27,8 @@ function host(url: string) {
   try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; }
 }
 
-export function BuyButtons({ authorWhatsapp, courseWhatsapp, storeUrl, bookTitle }: {
+export function BuyButtons({ bookId, authorWhatsapp, courseWhatsapp, storeUrl, bookTitle }: {
+  bookId: string;
   authorWhatsapp: string | null; // so digitos, com o codigo do pais
   courseWhatsapp: string | null; // apostila do curso, mesmo numero do autor
   storeUrl: string | null;
@@ -38,7 +40,7 @@ export function BuyButtons({ authorWhatsapp, courseWhatsapp, storeUrl, bookTitle
   return (
     <div className="mt-4 flex flex-col gap-2.5">
       {storeUrl && (
-        <a href={storeUrl} target="_blank" rel="noopener noreferrer" className={card}>
+        <SaleLink bookId={bookId} kind="store" href={storeUrl} className={card}>
           <Badge>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
               <path d="M5 8h14l-1.2 11.1a2 2 0 0 1-2 1.9H8.2a2 2 0 0 1-2-1.9z" /><path d="M9 10V7a3 3 0 0 1 6 0v3" />
@@ -49,10 +51,10 @@ export function BuyButtons({ authorWhatsapp, courseWhatsapp, storeUrl, bookTitle
             <span className="block truncate text-xs text-muted">Clique aqui{host(storeUrl) ? ` · ${host(storeUrl)}` : ""}</span>
           </span>
           <Arrow />
-        </a>
+        </SaleLink>
       )}
       {authorWhatsapp && (
-        <a href={`https://wa.me/${authorWhatsapp}?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer" className={card}>
+        <SaleLink bookId={bookId} kind="author" href={`https://wa.me/${authorWhatsapp}?text=${encodeURIComponent(text)}`} className={card}>
           <Badge>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
               <path d="M3.5 20.5l1.3-4.2A8.5 8.5 0 1 1 8 19.4z" />
@@ -64,10 +66,10 @@ export function BuyButtons({ authorWhatsapp, courseWhatsapp, storeUrl, bookTitle
             <span className="block truncate text-xs text-muted">Diretamente com o autor, pelo WhatsApp</span>
           </span>
           <Arrow />
-        </a>
+        </SaleLink>
       )}
       {courseWhatsapp && (
-        <a href={`https://wa.me/${courseWhatsapp}?text=${encodeURIComponent(courseText)}`} target="_blank" rel="noopener noreferrer" className={card}>
+        <SaleLink bookId={bookId} kind="course" href={`https://wa.me/${courseWhatsapp}?text=${encodeURIComponent(courseText)}`} className={card}>
           <Badge>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
               <path d="M3.5 20.5l1.3-4.2A8.5 8.5 0 1 1 8 19.4z" />
@@ -79,7 +81,7 @@ export function BuyButtons({ authorWhatsapp, courseWhatsapp, storeUrl, bookTitle
             <span className="block truncate text-xs text-muted">Diretamente com o autor, pelo WhatsApp</span>
           </span>
           <Arrow />
-        </a>
+        </SaleLink>
       )}
     </div>
   );

@@ -92,6 +92,7 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
               <BookActions bookId={book.id} loggedIn={!!user} canRate={access} shelf={shelf} myRating={myRating} />
             </div>
             <BuyButtons
+              bookId={book.id}
               authorWhatsapp={book.author_sale ? book.author_whatsapp : null}
               courseWhatsapp={book.course_sale ? book.author_whatsapp : null}
               storeUrl={book.store_sale ? book.store_url : null}

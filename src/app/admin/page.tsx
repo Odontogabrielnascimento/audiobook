@@ -2,22 +2,19 @@ import Link from "next/link";
 import { Cover } from "@/components/BookCard";
 import { requireAdmin } from "@/lib/auth";
 import { listBooks } from "@/lib/catalog";
-import { formatBRL, formatDuration } from "@/lib/config";
+import { formatDuration } from "@/lib/config";
 import { query, queryOne } from "@/lib/db";
 import { storageUsage } from "@/lib/storage";
+import { Dashboard } from "@/components/admin/Dashboard";
+import { parsePeriod } from "@/lib/stats";
 
 export const metadata = { title: "Admin" };
 
-export default async function Admin() {
+export default async function Admin({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
   await requireAdmin();
-  const [books, stats, usage, mission, missionRecent] = await Promise.all([
+  const period = parsePeriod((await searchParams).p);
+  const [books, usage, mission, missionRecent] = await Promise.all([
     listBooks({ includeUnpublished: true }),
-    queryOne<{ users: number; active: number; revenue: string }>(
-      `select (select count(*) from users where role = 'user' and deleted_at is null)::int as users,
-              (select count(*) from subscriptions where access_until > now())::int as active,
-              (select coalesce(sum(value), 0) from payments
-                where status in ('RECEIVED', 'CONFIRMED') and due_date >= date_trunc('month', now())) as revenue`,
-    ),
     storageUsage(),
     queryOne<{ d7: number; d30: number; total: number }>(
       `select count(*) filter (where created_at > now() - interval '7 days')::int as d7,
@@ -41,6 +38,7 @@ export default async function Admin() {
           <Link href="/admin/usuarios" className="btn-ghost">Usuários</Link>
           <Link href="/admin/planos" className="btn-ghost">Planos</Link>
           <Link href="/admin/cupons" className="btn-ghost">Cupons</Link>
+          <Link href="/admin/ranking" className="btn-ghost">Ranking</Link>
           <Link href="/admin/categorias" className="btn-ghost">Categorias</Link>
           <Link href="/admin/aparencia" className="btn-ghost">Aparência</Link>
           <Link href="/admin/diagnostico" className="btn-ghost">Diagnóstico</Link>
@@ -48,20 +46,7 @@ export default async function Admin() {
         </div>
       </div>
 
-      <div className="mb-8 grid grid-cols-2 gap-3 md:grid-cols-4">
-        {[
-          ["Livros", `${books.length}`, `${published} publicados · ${books.length - published} rascunhos`],
-          ["Cadastros", String(stats?.users ?? 0)],
-          ["Assinantes ativos", String(stats?.active ?? 0)],
-          ["Recebido no mês", formatBRL(Number(stats?.revenue ?? 0))],
-        ].map(([label, value, sub]) => (
-          <div key={label} className="card p-4">
-            <p className="text-xs text-muted">{label}</p>
-            <p className="mt-1 text-xl font-semibold tabular-nums sm:text-2xl">{value}</p>
-            {sub && <p className="mt-0.5 text-xs text-muted">{sub}</p>}
-          </div>
-        ))}
-      </div>
+      <Dashboard period={period} />
 
       <div className="card mb-8 p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -89,6 +74,7 @@ export default async function Admin() {
 
       <StorageCard usage={usage} />
 
+      <h2 className="mb-3 text-xl font-semibold">Livros <span className="text-sm font-normal text-muted">{books.length} · {published} publicados · {books.length - published} rascunhos</span></h2>
       {books.length === 0 ? (
         <p className="text-muted">Nenhum livro cadastrado. Comece por “Novo livro”.</p>
       ) : (

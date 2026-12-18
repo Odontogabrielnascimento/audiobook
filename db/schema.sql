@@ -222,3 +222,34 @@ alter table books add column if not exists store_sale boolean not null default f
 alter table books add column if not exists store_url text;
 -- Botao "Adquira a apostila do curso", pelo mesmo WhatsApp do autor
 alter table books add column if not exists course_sale boolean not null default false;
+
+-- ===== Estatisticas: escuta, conclusoes e cliques de venda =====
+-- Uma sessao de escuta: do play ate pausar por muito tempo ou trocar de livro. seconds = audio tocado.
+create table if not exists listen_sessions (
+  id         uuid primary key,
+  user_id    uuid references users(id) on delete set null,
+  book_id    uuid not null references books(id) on delete cascade,
+  seconds    integer not null default 0,
+  started_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists listen_sessions_started_idx on listen_sessions (started_at);
+create index if not exists listen_sessions_book_idx on listen_sessions (book_id, started_at);
+
+-- Quem ouviu ate o fim da ultima faixa (uma vez por pessoa e livro)
+create table if not exists book_completions (
+  user_id      uuid not null references users(id) on delete cascade,
+  book_id      uuid not null references books(id) on delete cascade,
+  completed_at timestamptz not null default now(),
+  primary key (user_id, book_id)
+);
+
+-- Cliques nos botoes de venda (loja, autor-livro, autor-apostila)
+create table if not exists sale_clicks (
+  id         bigserial primary key,
+  book_id    uuid not null references books(id) on delete cascade,
+  kind       text not null check (kind in ('store', 'author', 'course')),
+  user_id    uuid references users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create index if not exists sale_clicks_created_idx on sale_clicks (created_at);

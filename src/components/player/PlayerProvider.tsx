@@ -16,6 +16,8 @@ type PlayerState = {
   rate: number;
   sleepAt: number | null; // timestamp em ms
   error: string | null;
+  // Aviso de conexao: sem internet (esperando) ou conexao de volta (some sozinho)
+  notice: { kind: "offline" | "back"; at: number } | null;
   play: (book: PlayerBook, chapters: PlayerChapter[], index: number, startAt?: number) => void;
   toggle: () => void;
   seek: (t: number) => void;
@@ -35,6 +37,15 @@ export function usePlayer() {
 }
 
 const SAVE_EVERY_MS = 15_000;
+const SESSION_GAP_MS = 30 * 60_000; // pausa maior que isso comeca nova sessao de escuta
+const LOCAL_KEY = "player-last";
+
+function newId() {
+  try { return crypto.randomUUID(); } catch {
+    return "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) =>
+      (Number(c) ^ (Math.random() * 16) >> (Number(c) / 4)).toString(16));
+  }
+}
 
 export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -45,6 +56,14 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const [rate, setRateState] = useState(1);
   const [sleepAt, setSleepAt] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<PlayerState["notice"]>(null);
+  // Estatisticas: segundos de audio tocados desde o ultimo envio, e a sessao de escuta atual
+  const listened = useRef(0);
+  const lastTime = useRef<number | null>(null);
+  const session = useRef<{ id: string; bookId: string; lastActive: number } | null>(null);
+  // Conexao: a pessoa quer ouvir (deu play) e a posicao a retomar quando a internet voltar
+  const wantPlaying = useRef(false);
+  const resumeAt = useRef<number | null>(null);
   const pendingStart = useRef(0);
   const lastSaved = useRef(0);
   const queueRef = useRef<Queue | null>(null);
@@ -65,11 +84,15 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     const now = Date.now();
     if (!force && now - lastSaved.current < SAVE_EVERY_MS) return;
     lastSaved.current = now;
-    const body = JSON.stringify({
-      bookId: q.book.id,
-      chapterId: q.chapters[q.index].id,
-      position: Math.floor(a.currentTime),
-    });
+    const position = Math.floor(resumeAt.current ?? a.currentTime);
+    const chapterId = q.chapters[q.index].id;
+    // Copia no aparelho: vale mesmo se o envio falhar por falta de internet
+    try { localStorage.setItem(LOCAL_KEY, JSON.stringify({ bookId: q.book.id, chapterId, position, at: now })); } catch {}
+    if (!session.current || session.current.bookId !== q.book.id) session.current = { id: newId(), bookId: q.book.id, lastActive: now };
+    const sent = Math.floor(listened.current);
+    const body = JSON.stringify({ bookId: q.book.id, chapterId, position, session: session.current.id, listened: sent });
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return; // envia quando voltar
+    listened.current -= sent;
     if (force && navigator.sendBeacon) {
       navigator.sendBeacon("/api/progress", new Blob([body], { type: "application/json" }));
     } else {
@@ -89,6 +112,9 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
 
   const play = useCallback<PlayerState["play"]>((book, chapters, index, startAt = 0) => {
     const q = { book, chapters, index };
+    wantPlaying.current = true;
+    resumeAt.current = null;
+    setNotice(null);
     const same = queueRef.current?.book.id === book.id && queueRef.current.index === index;
     if (same && audioRef.current?.src) {
       if (startAt) audioRef.current.currentTime = startAt;
@@ -111,10 +137,19 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
 
   const toggle = useCallback(() => {
     const a = audioRef.current;
-    if (!a || !queueRef.current) return;
-    if (a.paused) a.play().catch(() => {});
-    else a.pause();
-  }, []);
+    const q = queueRef.current;
+    if (!a || !q) return;
+    if (resumeAt.current !== null) {
+      // Estava esperando a internet: tocar de novo tenta recarregar agora; pausar desiste de retomar
+      if (wantPlaying.current) { wantPlaying.current = false; setPlaying(false); return; }
+      wantPlaying.current = true;
+      const at = resumeAt.current; resumeAt.current = null;
+      load(q, at, true);
+      return;
+    }
+    if (a.paused) { wantPlaying.current = true; a.play().catch(() => {}); }
+    else { wantPlaying.current = false; a.pause(); }
+  }, [load]);
 
   const seek = useCallback((t: number) => {
     const a = audioRef.current;
@@ -140,6 +175,9 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
 
   const close = useCallback(() => {
     saveProgress(true);
+    wantPlaying.current = false;
+    resumeAt.current = null;
+    setNotice(null);
     const a = audioRef.current;
     if (a) { a.pause(); a.removeAttribute("src"); a.load(); }
     setQueue(null);
@@ -190,8 +228,79 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
 
   const retried = useRef(false);
 
+  // Sem internet: guarda a posicao e espera, em vez de mostrar erro
+  const goOffline = useCallback(() => {
+    const a = audioRef.current;
+    if (!a || !queueRef.current) return;
+    if (resumeAt.current === null) resumeAt.current = a.currentTime || pendingStart.current || 0;
+    setError(null);
+    setNotice({ kind: "offline", at: resumeAt.current });
+    saveProgress(true);
+  }, [saveProgress]);
+
+  // Conexao de volta: recarrega o audio e continua do mesmo segundo
+  const resume = useCallback(() => {
+    const q = queueRef.current;
+    const a = audioRef.current;
+    if (!q || !a || resumeAt.current === null) return;
+    const at = resumeAt.current;
+    resumeAt.current = null;
+    retried.current = false;
+    // O audio ja baixado seguiu tocando: nao recarrega (evitaria voltar para tras)
+    if (!a.paused && a.readyState >= 3) {
+      setNotice({ kind: "back", at: a.currentTime });
+      saveProgress(true);
+      return;
+    }
+    setNotice({ kind: "back", at });
+    load(q, at, wantPlaying.current);
+    lastSaved.current = 0;
+    setTimeout(() => saveProgress(true), 1500); // envia o que ficou guardado enquanto estava sem internet
+  }, [load, saveProgress]);
+
+  useEffect(() => {
+    // Ao cair a internet nada aparece de imediato: o audio ja baixado continua tocando.
+    // O aviso so surge quando o som realmente para (onWaiting/onError abaixo).
+    const onOnline = () => {
+      if (resumeAt.current !== null) resume();
+      else saveProgress(true);
+    };
+    window.addEventListener("online", onOnline);
+    return () => window.removeEventListener("online", onOnline);
+  }, [resume, saveProgress]);
+
+  // Se o audio travar carregando por 15 s com a pessoa querendo ouvir, tenta recarregar do mesmo ponto.
+  // Cobre redes que "voltam" sem o navegador avisar (comum no celular).
+  useEffect(() => {
+    if (!queue) return;
+    let lastPos = -1, stuckSince = 0;
+    const id = setInterval(() => {
+      const a = audioRef.current;
+      if (!a || !wantPlaying.current) { stuckSince = 0; return; }
+      if (resumeAt.current !== null) {
+        if (navigator.onLine !== false) resume(); // tenta de novo a cada ciclo
+        return;
+      }
+      const moving = !a.paused && a.currentTime !== lastPos;
+      lastPos = a.currentTime;
+      if (moving || a.ended) { stuckSince = 0; return; }
+      if (!a.paused && a.readyState < 3) {
+        if (!stuckSince) stuckSince = Date.now();
+        if (Date.now() - stuckSince > 15_000) { stuckSince = 0; goOffline(); if (navigator.onLine !== false) resume(); }
+      }
+    }, 5000);
+    return () => clearInterval(id);
+  }, [queue, resume, goOffline]);
+
+  // O aviso "conexao de volta" some depois de alguns segundos
+  useEffect(() => {
+    if (notice?.kind !== "back") return;
+    const id = setTimeout(() => setNotice(null), 5000);
+    return () => clearTimeout(id);
+  }, [notice]);
+
   return (
-    <Ctx.Provider value={{ queue, playing, current, duration, rate, sleepAt, error, play, toggle, seek, skip, goTo, setRate, setSleep, close }}>
+    <Ctx.Provider value={{ queue, playing, current, duration, rate, sleepAt, error, notice, play, toggle, seek, skip, goTo, setRate, setSleep, close }}>
       {children}
       <audio
         ref={audioRef}
@@ -203,9 +312,39 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
           a.playbackRate = rate;
           retried.current = false;
         }}
-        onTimeUpdate={(e) => { setCurrent(e.currentTarget.currentTime); saveProgress(); }}
-        onPlay={() => setPlaying(true)}
-        onPause={() => { setPlaying(false); saveProgress(true); }}
+        onTimeUpdate={(e) => {
+          const t = e.currentTarget.currentTime;
+          // Conta so o audio realmente tocado: pulos (avancar, voltar, trocar faixa) nao entram
+          if (lastTime.current !== null && !e.currentTarget.paused) {
+            const d = t - lastTime.current;
+            if (d > 0 && d < 3) listened.current += d;
+          }
+          lastTime.current = t;
+          // Sem internet mas ainda tocando o que ja tinha baixado: atualiza o ponto de retomada
+          if (resumeAt.current !== null && !e.currentTarget.paused && e.currentTarget.readyState >= 3) resumeAt.current = t;
+          setCurrent(t);
+          saveProgress();
+        }}
+        onPlay={() => {
+          setPlaying(true);
+          wantPlaying.current = true;
+          lastTime.current = audioRef.current?.currentTime ?? null;
+          const now = Date.now();
+          const q = queueRef.current;
+          // Nova sessao de escuta se trocou de livro ou ficou muito tempo parado
+          if (q && (!session.current || session.current.bookId !== q.book.id || now - session.current.lastActive > SESSION_GAP_MS)) {
+            if (session.current && listened.current >= 1) saveProgress(true);
+            session.current = { id: newId(), bookId: q.book.id, lastActive: now };
+          }
+        }}
+        onPause={() => {
+          setPlaying(false);
+          lastTime.current = null;
+          if (session.current) session.current.lastActive = Date.now();
+          saveProgress(true);
+        }}
+        onSeeking={() => { lastTime.current = null; }}
+        onWaiting={() => { if (navigator.onLine === false && wantPlaying.current) goOffline(); }}
         onEnded={() => {
           const q = queueRef.current;
           if (q && q.index < q.chapters.length - 1) goTo(q.index + 1);
@@ -222,12 +361,16 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
           const a = e.currentTarget;
           const q = queueRef.current;
           if (!q || !a.getAttribute("src")) return;
+          // Sem internet: espera a conexao voltar e retoma sozinho, sem mostrar erro
+          if (navigator.onLine === false) { goOffline(); return; }
           // Link temporario expirado: recarrega uma vez no mesmo ponto
           if (!retried.current) {
             retried.current = true;
             load(q, a.currentTime || current, !a.paused || playing);
             return;
           }
+          // Pode ser a rede instavel: fica esperando e tenta de novo a cada 5 s (ver vigia acima)
+          if (wantPlaying.current) { goOffline(); return; }
           setPlaying(false);
           setError("Não foi possível tocar este capítulo. Verifique sua assinatura ou a conexão.");
         }}

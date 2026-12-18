@@ -116,6 +116,17 @@ export function popularBooks(limit = 12) {
   );
 }
 
+// Livros por id (mantem a ordem pedida). Usado pelo ranking e pelo dashboard.
+export async function booksByIds(ids: string[], onlyPublished = false) {
+  if (!ids.length) return [];
+  const rows = await query<Book>(
+    `${BOOK_SELECT} where b.id = any($1::uuid[]) ${onlyPublished ? "and b.published" : ""}`,
+    [ids],
+  );
+  const byId = new Map(rows.map((b) => [b.id, b]));
+  return ids.map((id) => byId.get(id)).filter((b): b is Book => !!b);
+}
+
 export function booksInCategory(categoryId: string, limit = 500) {
   return query<Book>(
     `${BOOK_SELECT}

@@ -13,6 +13,8 @@ import { OfferBanner } from "@/components/OfferBanner";
 import { WelcomeNotice } from "@/components/WelcomeNotice";
 import { MissionCard } from "@/components/MissionCard";
 import { getAnnualOffer } from "@/lib/plans";
+import { TopTen } from "@/components/TopTen";
+import { topTenBooks } from "@/lib/stats";
 
 export const metadata = { title: "Início" };
 
@@ -24,7 +26,7 @@ function greeting() {
 export default async function Biblioteca({ searchParams }: { searchParams: Promise<{ bemvindo?: string }> }) {
   const welcome = (await searchParams).bemvindo === "1";
   const user = await getCurrentUser();
-  const [featured, recent, popular, categories, access, resume, wantList, free] = await Promise.all([
+  const [featured, recent, popular, categories, access, resume, wantList, free, top] = await Promise.all([
     featuredBooks(6),
     listBooks({ limit: 12 }),
     popularBooks(12),
@@ -33,7 +35,10 @@ export default async function Biblioteca({ searchParams }: { searchParams: Promi
     user ? continueListening(user.id) : Promise.resolve([]),
     user ? shelfBooks(user.id, "want") : Promise.resolve([]),
     freeBooks(12),
+    topTenBooks().catch(() => []),
   ]);
+  // Top 10 so aparece com pelo menos 3 livros no ranking; antes disso fica a prateleira antiga
+  const showTop = top.length >= 3;
   const byCategory = await Promise.all(categories.map(async (c) => ({ c, books: await booksInCategory(c.id, 12) })));
 
   return (
@@ -83,9 +88,10 @@ export default async function Biblioteca({ searchParams }: { searchParams: Promi
       )}
       <Shelf title="Quero ouvir" eyebrow="Sua lista" href="/estante?aba=quero" books={wantList} />
       {!access && <div id="ouca-gratis" className="scroll-mt-20"><Shelf title="Ouça grátis" eyebrow="Para conhecer" books={free} /></div>}
+      {showTop && <TopTen books={top} />}
       <Shelf title="Novidades" eyebrow="Acabaram de chegar" books={recent} />
       <div className="container-page mb-12"><MissionCard /></div>
-      <Shelf title="Mais ouvidos" eyebrow="Em alta" books={popular} />
+      {!showTop && <Shelf title="Mais ouvidos" eyebrow="Em alta" books={popular} />}
       {byCategory.map(({ c, books }) => (
         <Shelf key={c.id} title={c.name} href={`/categoria/${c.slug}`} books={books} />
       ))}
