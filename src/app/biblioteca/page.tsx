@@ -12,6 +12,8 @@ import { config, formatBRL, formatDuration } from "@/lib/config";
 import { OfferBanner } from "@/components/OfferBanner";
 import { WelcomeNotice } from "@/components/WelcomeNotice";
 import { MissionCard } from "@/components/MissionCard";
+import { TopTen } from "@/components/TopTen";
+import { getBookBySlug } from "@/lib/catalog";
 import { getAnnualOffer } from "@/lib/plans";
 
 export const metadata = { title: "Início" };
@@ -27,13 +29,16 @@ export default async function Biblioteca({ searchParams }: { searchParams: Promi
   const [featured, recent, popular, categories, access, resume, wantList, free] = await Promise.all([
     featuredBooks(6),
     listBooks({ limit: 12 }),
-    popularBooks(12),
+    Promise.resolve([]),
     listCategories({ onlyWithBooks: true }),
     user ? hasAccess(user) : Promise.resolve(false),
     user ? continueListening(user.id) : Promise.resolve([]),
     user ? shelfBooks(user.id, "want") : Promise.resolve([]),
     freeBooks(12),
   ]);
+  // SIMULACAO: ordem ficticia do ranking
+  const MOCK = ["campo-de-batalha-da-mente","a-plenitude-da-tristeza","a-raiz-de-rejeicao","saqueando-o-inferno-volume-1","como-ser-um-bom-lider","aqueles-que-deixam-voce","eu-meu-pavio-curto-e-deus","lealdade-e-deslealdade","quando-deus-diz-nao","os-dez-principais-erros-que-os-pastores-cometem"];
+  const top = (await Promise.all(MOCK.map((s) => getBookBySlug(s)))).filter((b) => !!b);
   const byCategory = await Promise.all(categories.map(async (c) => ({ c, books: await booksInCategory(c.id, 12) })));
 
   return (
@@ -83,9 +88,10 @@ export default async function Biblioteca({ searchParams }: { searchParams: Promi
       )}
       <Shelf title="Quero ouvir" eyebrow="Sua lista" href="/estante?aba=quero" books={wantList} />
       {!access && <div id="ouca-gratis" className="scroll-mt-20"><Shelf title="Ouça grátis" eyebrow="Para conhecer" books={free} /></div>}
+      <TopTen books={top} />
       <Shelf title="Novidades" eyebrow="Acabaram de chegar" books={recent} />
       <div className="container-page mb-12"><MissionCard /></div>
-      <Shelf title="Mais ouvidos" eyebrow="Em alta" books={popular} />
+      {/* Mais ouvidos substituido pelo Top 10 */}
       {byCategory.map(({ c, books }) => (
         <Shelf key={c.id} title={c.name} href={`/categoria/${c.slug}`} books={books} />
       ))}
