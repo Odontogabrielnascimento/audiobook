@@ -14,8 +14,7 @@ export default async function Cupons() {
 
   return (
     <div className="container-page max-w-3xl py-8">
-      <Link href="/admin" className="text-sm text-accent underline">← Painel</Link>
-      <h1 className="mb-2 mt-4 text-3xl font-semibold">Cupons de desconto</h1>
+      <h1 className="mb-2 text-3xl font-semibold">Cupons de desconto</h1>
       <p className="mb-6 text-muted">
         A pessoa digita o código na tela de assinatura ou abre o link do cupom. Cada pessoa usa um cupom uma vez, e o uso só conta
         depois que o pagamento é confirmado. O valor final não pode ficar abaixo de {formatBRL(MIN_CHARGE)}. Para liberar de graça,

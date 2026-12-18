@@ -11,8 +11,7 @@ export default async function Categorias() {
   const categories = await listCategories();
   return (
     <div className="container-page max-w-2xl py-8">
-      <Link href="/admin" className="text-sm text-accent underline">← Painel</Link>
-      <h1 className="mb-2 mt-4 text-3xl font-semibold">Categorias</h1>
+      <h1 className="mb-2 text-3xl font-semibold">Categorias</h1>
       <p className="mb-6 text-muted">A ordem aqui é a ordem das prateleiras na página inicial. Categorias sem livros publicados não aparecem para o público.</p>
 
       <form action={createCategory} className="mb-6 flex gap-2">

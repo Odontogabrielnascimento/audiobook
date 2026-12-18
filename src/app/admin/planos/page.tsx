@@ -17,8 +17,7 @@ export default async function Planos() {
 
   return (
     <div className="container-page max-w-2xl py-8">
-      <Link href="/admin" className="text-sm text-accent underline">← Painel</Link>
-      <h1 className="mb-6 mt-4 text-3xl font-semibold">Planos</h1>
+      <h1 className="mb-6 text-3xl font-semibold">Planos</h1>
 
       <div className="mb-6 grid grid-cols-2 gap-3">
         <div className="card p-4">

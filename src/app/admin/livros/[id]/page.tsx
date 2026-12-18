@@ -24,7 +24,6 @@ export default async function EditBook({ params }: { params: Promise<{ id: strin
   return (
     <div className="container-page max-w-3xl space-y-6 py-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link href="/admin" className="text-sm text-accent underline">← Painel</Link>
         <div className="flex flex-wrap gap-2">
           <Link href={`/livro/${book.slug}`} className="btn-ghost">Ver página</Link>
           <form action={togglePublished.bind(null, id)}>

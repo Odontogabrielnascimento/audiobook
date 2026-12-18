@@ -48,8 +48,7 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
   };
   return (
     <div className="container-page max-w-4xl py-8">
-      <Link href="/admin" className="text-sm text-accent underline">← Painel</Link>
-      <h1 className="mb-2 mt-4 text-3xl font-semibold">Usuários</h1>
+      <h1 className="mb-2 text-3xl font-semibold">Usuários</h1>
       <p className="mb-6 text-muted">{users.length} {users.length === 1 ? "conta" : "contas"} · {users.filter(courtesy).length} com cortesia. A cortesia libera todo o catálogo de graça pelo prazo escolhido, sem cobrança e sem passar pelo Asaas. Excluir cancela a assinatura e apaga os dados pessoais (LGPD); os pagamentos ficam guardados sem identificação.</p>
       <nav className="mb-3 flex flex-wrap gap-1 text-xs font-semibold">
         {(Object.keys(FILTERS) as FilterKey[]).map((k) => (

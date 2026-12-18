@@ -21,8 +21,7 @@ export default async function Ranking({ searchParams }: { searchParams: Promise<
 
   return (
     <div className="container-page max-w-5xl py-8">
-      <Link href="/admin" className="text-sm text-accent underline">← Painel</Link>
-      <div className="mb-6 mt-4 flex flex-wrap items-end justify-between gap-4">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-semibold">Ranking de audição</h1>
           <p className="mt-1 text-sm text-muted">Ordenado por minutos ouvidos. Só você vê estes números; na página inicial aparece apenas a posição.</p>

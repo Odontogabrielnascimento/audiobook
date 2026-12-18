@@ -17,22 +17,8 @@ export default async function Admin() {
 
   return (
     <div className="container-page py-8">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-3xl font-semibold">Painel</h1>
-        <div className="flex flex-wrap gap-2">
-          <Link href="/admin/dashboard" className="btn-ghost">Dashboard</Link>
-          <Link href="/admin/usuarios" className="btn-ghost">Usuários</Link>
-          <Link href="/admin/planos" className="btn-ghost">Planos</Link>
-          <Link href="/admin/cupons" className="btn-ghost">Cupons</Link>
-          <Link href="/admin/ranking" className="btn-ghost">Ranking</Link>
-          <Link href="/admin/categorias" className="btn-ghost">Categorias</Link>
-          <Link href="/admin/aparencia" className="btn-ghost">Aparência</Link>
-          <Link href="/admin/diagnostico" className="btn-ghost">Diagnóstico</Link>
-          <Link href="/admin/livros/novo" className="btn-primary">Novo livro</Link>
-        </div>
-      </div>
-
-      <h2 className="mb-3 text-xl font-semibold">Livros <span className="text-sm font-normal text-muted">{books.length} · {published} publicados · {books.length - published} rascunhos</span></h2>
+      <h1 className="mb-1 text-3xl font-semibold">Painel</h1>
+      <p className="mb-4 text-sm text-muted">{books.length} livros · {published} publicados · {books.length - published} rascunhos</p>
       {books.length === 0 ? (
         <p className="text-muted">Nenhum livro cadastrado. Comece por “Novo livro”.</p>
       ) : (

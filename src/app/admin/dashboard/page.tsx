@@ -25,8 +25,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="container-page py-8">
-      <Link href="/admin" className="text-sm text-accent underline">← Painel</Link>
-      <h1 className="mb-6 mt-4 text-3xl font-semibold">Dashboard</h1>
+      <h1 className="mb-6 text-3xl font-semibold">Dashboard</h1>
       <Dashboard period={period} />
       <div className="card mb-8 p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
