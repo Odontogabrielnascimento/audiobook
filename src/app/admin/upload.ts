@@ -49,12 +49,32 @@ export async function uploadFile(kind: "audio" | "cover", file: File, onProgress
 
 // Le a duracao do audio no proprio navegador
 export function audioDuration(file: File) {
+  const url = URL.createObjectURL(file);
+  return probeDuration(url).finally(() => URL.revokeObjectURL(url));
+}
+
+// Duracao de um audio por URL. Alguns arquivos (MP3 sem cabecalho de duracao) informam "Infinity":
+// nesse caso pula para o fim para o navegador calcular. Desiste em 20 s e devolve 0.
+export function probeDuration(src: string) {
   return new Promise<number>((resolve) => {
-    const url = URL.createObjectURL(file);
     const a = new Audio();
+    let done = false;
+    const finish = (v: number) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      a.removeAttribute("src");
+      a.load();
+      resolve(Number.isFinite(v) && v > 0 ? v : 0);
+    };
+    const timer = setTimeout(() => finish(0), 20_000);
     a.preload = "metadata";
-    a.onloadedmetadata = () => { URL.revokeObjectURL(url); resolve(Number.isFinite(a.duration) ? a.duration : 0); };
-    a.onerror = () => { URL.revokeObjectURL(url); resolve(0); };
-    a.src = url;
+    a.onloadedmetadata = () => {
+      if (Number.isFinite(a.duration) && a.duration > 0) return finish(a.duration);
+      a.ondurationchange = () => { if (Number.isFinite(a.duration) && a.duration > 0) finish(a.duration); };
+      a.currentTime = 1e7;
+    };
+    a.onerror = () => finish(0);
+    a.src = src;
   });
 }

@@ -173,6 +173,19 @@ export async function addChapter(bookId: string, input: { title: string; key: st
     [bookId, input.title.trim() || "Faixa", input.key, Math.round(input.duration) || 0],
   );
   revalidatePath(`/admin/livros/${bookId}`);
+  revalidatePath("/admin");
+}
+
+// Faixa que ficou com duracao 0 no envio: grava a duracao lida depois (so corrige quem esta em 0)
+export async function fixChapterDuration(chapterId: string, seconds: number) {
+  await requireAdmin();
+  const s = Math.round(Number(seconds));
+  if (!Number.isFinite(s) || s <= 0 || s > 60 * 60 * 30) return;
+  const row = await queryOne<{ book_id: string }>(
+    "update chapters set duration_seconds = $2 where id = $1 and duration_seconds = 0 returning book_id",
+    [chapterId, s],
+  );
+  if (row) { revalidatePath(`/admin/livros/${row.book_id}`); revalidatePath("/admin"); }
 }
 
 export async function renameChapter(chapterId: string, title: string) {

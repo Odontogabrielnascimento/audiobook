@@ -4,15 +4,19 @@ import { requireAdmin } from "@/lib/auth";
 import { listBooks } from "@/lib/catalog";
 import { formatDuration } from "@/lib/config";
 import { storageUsage } from "@/lib/storage";
+import { query } from "@/lib/db";
 
 export const metadata = { title: "Admin" };
 
 export default async function Admin() {
   await requireAdmin();
-  const [books, usage] = await Promise.all([
+  const [books, usage, zero] = await Promise.all([
     listBooks({ includeUnpublished: true }),
     storageUsage(),
+    query<{ book_id: string }>("select distinct book_id from chapters where duration_seconds = 0"),
   ]);
+  const zeroIds = new Set(zero.map((z) => z.book_id));
+  const noDuration = books.filter((b) => zeroIds.has(b.id));
   const published = books.filter((b) => b.published).length;
   const drafts = books.length - published;
   // Soma das horas de audio de todos os livros (e so dos publicados)
@@ -27,6 +31,13 @@ export default async function Admin() {
         {" · "}<b className="text-ink">{formatDuration(totalSeconds)}</b> de áudio no total
         {drafts > 0 && publishedSeconds !== totalSeconds && <> ({formatDuration(publishedSeconds)} publicadas)</>}
       </p>
+      {noDuration.length > 0 && (
+        <p className="mb-4 rounded-xl border border-warn/60 px-3 py-2 text-sm text-warn">
+          {noDuration.length === 1 ? "1 livro tem" : `${noDuration.length} livros têm`} faixas sem duração, que ficam fora da soma:{" "}
+          {noDuration.map((b, i) => <span key={b.id}>{i ? ", " : ""}<Link href={`/admin/livros/${b.id}`} className="underline">{b.title}</Link></span>)}.
+          Abra o livro e a duração é medida e corrigida sozinha.
+        </p>
+      )}
       {books.length === 0 ? (
         <p className="text-muted">Nenhum livro cadastrado. Comece por “Novo livro”.</p>
       ) : (

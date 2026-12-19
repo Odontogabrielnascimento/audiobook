@@ -1,10 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { fmt } from "@/components/player/PlayerBar";
-import { addChapter, deleteChapter, moveChapter, renameChapter } from "../../actions";
-import { MAX_UPLOAD_MB, audioDuration, sizeMB, tooBigMessage, uploadFile } from "../../upload";
+import { addChapter, deleteChapter, fixChapterDuration, moveChapter, renameChapter } from "../../actions";
+import { MAX_UPLOAD_MB, audioDuration, probeDuration, sizeMB, tooBigMessage, uploadFile } from "../../upload";
 
 type Ch = { id: string; title: string; duration: number };
 type Job = { name: string; pct: number; error?: string };
@@ -21,6 +21,25 @@ export function ChapterManager({ bookId, chapters }: { bookId: string; chapters:
   const [jobs, setJobs] = useState<Job[]>([]);
   const [busy, setBusy] = useState(false);
   const [pending, startTransition] = useTransition();
+  const [fixing, setFixing] = useState(false);
+  const missing = chapters.filter((c) => !c.duration).map((c) => c.id).join(",");
+
+  // Faixas sem duracao (o navegador nao conseguiu ler no envio): mede agora pelo audio salvo
+  useEffect(() => {
+    if (!missing || busy) return;
+    let cancel = false;
+    (async () => {
+      setFixing(true);
+      let fixed = 0;
+      for (const id of missing.split(",")) {
+        if (cancel) return;
+        const d = await probeDuration(`/api/audio/${id}`);
+        if (d > 0) { await fixChapterDuration(id, d); fixed++; }
+      }
+      if (!cancel) { setFixing(false); if (fixed) router.refresh(); }
+    })();
+    return () => { cancel = true; };
+  }, [missing, busy, router]);
 
   async function onFiles(list: FileList | null) {
     if (!list?.length) return;
@@ -70,7 +89,7 @@ export function ChapterManager({ bookId, chapters }: { bookId: string; chapters:
                 aria-label={`Título da faixa ${i + 1}`}
                 onBlur={(e) => e.target.value !== c.title && act(() => renameChapter(c.id, e.target.value))}
               />
-              <span className="hidden text-sm text-muted tabular-nums sm:inline">{fmt(c.duration)}</span>
+              <span className={`hidden text-sm tabular-nums sm:inline ${c.duration ? "text-muted" : "text-warn"}`}>{c.duration ? fmt(c.duration) : fixing ? "medindo…" : "sem duração"}</span>
               <button className="rounded p-1.5 hover:bg-paper disabled:opacity-30" disabled={i === 0} onClick={() => act(() => moveChapter(c.id, -1))} aria-label="Subir">↑</button>
               <button className="rounded p-1.5 hover:bg-paper disabled:opacity-30" disabled={i === chapters.length - 1} onClick={() => act(() => moveChapter(c.id, 1))} aria-label="Descer">↓</button>
               <button
