@@ -14,11 +14,19 @@ export default async function Admin() {
     storageUsage(),
   ]);
   const published = books.filter((b) => b.published).length;
+  const drafts = books.length - published;
+  // Soma das horas de audio de todos os livros (e so dos publicados)
+  const totalSeconds = books.reduce((t, b) => t + b.total_seconds, 0);
+  const publishedSeconds = books.filter((b) => b.published).reduce((t, b) => t + b.total_seconds, 0);
 
   return (
     <div className="container-page py-8">
       <h1 className="mb-1 text-3xl font-semibold">Painel</h1>
-      <p className="mb-4 text-sm text-muted">{books.length} livros · {published} publicados · {books.length - published} rascunhos</p>
+      <p className="mb-4 text-sm text-muted">
+        {books.length} {books.length === 1 ? "livro" : "livros"} · {published} {published === 1 ? "publicado" : "publicados"} · {drafts} {drafts === 1 ? "rascunho" : "rascunhos"}
+        {" · "}<b className="text-ink">{formatDuration(totalSeconds)}</b> de áudio no total
+        {drafts > 0 && publishedSeconds !== totalSeconds && <> ({formatDuration(publishedSeconds)} publicadas)</>}
+      </p>
       {books.length === 0 ? (
         <p className="text-muted">Nenhum livro cadastrado. Comece por “Novo livro”.</p>
       ) : (
