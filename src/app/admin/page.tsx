@@ -7,6 +7,8 @@ import { storageUsage } from "@/lib/storage";
 import { query } from "@/lib/db";
 
 export const metadata = { title: "Admin" };
+// Sempre calcula na hora (contagem e soma das horas nunca vem de copia guardada)
+export const dynamic = "force-dynamic";
 
 export default async function Admin() {
   await requireAdmin();
@@ -29,6 +31,7 @@ export default async function Admin() {
       <p className="mb-4 text-sm text-muted">
         {books.length} {books.length === 1 ? "livro" : "livros"} · {published} {published === 1 ? "publicado" : "publicados"} · {drafts} {drafts === 1 ? "rascunho" : "rascunhos"}
         {" · "}<b className="text-ink">{formatDuration(totalSeconds)}</b> de áudio no total
+        <span className="text-xs"> · calculado às {new Date().toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" })}</span>
         {drafts > 0 && publishedSeconds !== totalSeconds && <> ({formatDuration(publishedSeconds)} publicadas)</>}
       </p>
       {noDuration.length > 0 && (

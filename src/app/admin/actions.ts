@@ -134,7 +134,7 @@ export async function updateBook(bookId: string, _: BookFormState, form: FormDat
   );
   await saveTaxonomy(bookId, form);
   await saveSale(bookId, sale);
-  revalidatePath(`/admin/livros/${bookId}`);
+  revalidatePath(`/admin/livros/${bookId}`); revalidatePath("/admin");
   return { ok: true };
 }
 
@@ -144,7 +144,7 @@ export async function setCover(bookId: string, key: string) {
   const old = await queryOne<{ cover_key: string | null }>("select cover_key from books where id = $1", [bookId]);
   await query("update books set cover_key = $2 where id = $1", [bookId, key]);
   if (old?.cover_key && old.cover_key !== key) await deleteFile(old.cover_key);
-  revalidatePath(`/admin/livros/${bookId}`);
+  revalidatePath(`/admin/livros/${bookId}`); revalidatePath("/admin");
 }
 
 export async function togglePublished(bookId: string) {
@@ -194,7 +194,7 @@ export async function renameChapter(chapterId: string, title: string) {
     "update chapters set title = $2 where id = $1 returning book_id",
     [chapterId, title.trim() || "Faixa"],
   );
-  if (row) revalidatePath(`/admin/livros/${row.book_id}`);
+  if (row) revalidatePath(`/admin/livros/${row.book_id}`); revalidatePath("/admin");
 }
 
 export async function moveChapter(chapterId: string, direction: -1 | 1) {
@@ -219,7 +219,7 @@ export async function moveChapter(chapterId: string, direction: -1 | 1) {
   } finally {
     client.release();
   }
-  revalidatePath(`/admin/livros/${ch.book_id}`);
+  revalidatePath(`/admin/livros/${ch.book_id}`); revalidatePath("/admin");
 }
 
 export async function deleteChapter(chapterId: string) {
@@ -230,7 +230,7 @@ export async function deleteChapter(chapterId: string) {
   );
   if (!row) return;
   await deleteFile(row.audio_key);
-  revalidatePath(`/admin/livros/${row.book_id}`);
+  revalidatePath(`/admin/livros/${row.book_id}`); revalidatePath("/admin");
 }
 
 // ---- Categorias ----
