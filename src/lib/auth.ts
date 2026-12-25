@@ -55,7 +55,13 @@ export async function hasAccess(user: User) {
   if (user.role === "admin") return true;
   if (user.courtesy_until && user.courtesy_until.getTime() > Date.now()) return true;
   const sub = await getSubscription(user.id);
-  return !!sub?.access_until && sub.access_until.getTime() > Date.now();
+  if (sub?.access_until && sub.access_until.getTime() > Date.now()) return true;
+  // Assinatura feita pela Hotmart, ligada pelo e-mail da conta
+  const hm = await queryOne<{ ok: boolean }>(
+    "select access_until > now() as ok from hotmart_access where email = $1",
+    [user.email.toLowerCase()],
+  );
+  return !!hm?.ok;
 }
 
 export async function requireUser(next = "/biblioteca") {

@@ -400,3 +400,18 @@ export async function deleteCoupon(id: string) {
   revalidatePath("/admin/cupons");
   return { ok: true };
 }
+
+// ===== Hotmart =====
+export async function saveHotmart(_: { ok?: string; error?: string } | null, form: FormData) {
+  await requireAdmin();
+  const token = String(form.get("hottok") || "").trim();
+  const products = String(form.get("products") || "").split(/[,\s]+/).map((s) => s.trim()).filter(Boolean);
+  if (token) {
+    if (token.length < 10 || token.length > 200 || /\s/.test(token)) return { error: "Esse Hottok não parece certo. Copie de novo da tela de Webhook da Hotmart." };
+    await setSetting("hotmart_hottok", token);
+  }
+  if (products.some((p) => !/^\d{1,20}$/.test(p))) return { error: "O ID do produto é só número (aparece em Produtos, na Hotmart)." };
+  await setSetting("hotmart_product_ids", products.length ? products.join(",") : null);
+  revalidatePath("/admin/hotmart");
+  return { ok: "Salvo." };
+}

@@ -1,3 +1,4 @@
+import { hotmartAccessFor } from "@/lib/hotmart";
 import Link from "next/link";
 import { requireUser, getSubscription } from "@/lib/auth";
 import { query } from "@/lib/db";
@@ -29,6 +30,8 @@ export default async function Conta() {
   );
   const accessOk = !!sub?.access_until && sub.access_until > new Date();
   const courtesyOk = !!user.courtesy_until && user.courtesy_until > new Date();
+  const hm = await hotmartAccessFor(user.email);
+  const hotmartOk = !!hm?.access_until && hm.access_until > new Date();
   // Assinatura cancelada nao oferece pagar cobranca pendente (o Asaas a remove ao cancelar)
   const pending = sub?.status === "canceled" ? undefined : payments.find((p) => p.status === "PENDING" || p.status === "OVERDUE");
 
@@ -36,6 +39,7 @@ export default async function Conta() {
   if (user.role === "admin") statusText = "Administrador (acesso completo)";
   else if (sub?.status === "canceled") statusText = accessOk ? `Cancelada · acesso até ${formatDate(sub.access_until!)}` : "Cancelada";
   else if (accessOk) statusText = `Ativa · acesso garantido até ${formatDate(sub!.access_until!)}`;
+  else if (hotmartOk) statusText = `Assinatura pela Hotmart${hm!.status === "canceled" ? " (cancelada)" : ""} · acesso até ${formatDate(hm!.access_until!)}. Pagamentos e cancelamento ficam na Hotmart.`
   else if (courtesyOk) statusText = `Cortesia · acesso liberado até ${formatDate(user.courtesy_until!)}, sem cobrança`;
   else if (sub?.status === "overdue") statusText = "Pagamento em atraso";
   else if (sub) statusText = "Aguardando o primeiro pagamento";

@@ -10,7 +10,7 @@ export const metadata = { title: "Usuários" };
 type Row = {
   id: string; name: string; email: string; role: string; created_at: Date;
   plan: string | null; status: string | null; access_until: Date | null;
-  courtesy_until: Date | null; courtesy_note: string | null;
+  courtesy_until: Date | null; courtesy_note: string | null; hotmart_until: Date | null;
 };
 
 // Filtros (os numeros batem com o Dashboard: assinante ativo = pagou e o acesso ainda vale)
@@ -20,7 +20,8 @@ const FILTERS = {
   mensal: ["Mensal", "u.role = 'user' and s.access_until > now() and s.plan = 'monthly'"],
   anual: ["Anual", "u.role = 'user' and s.access_until > now() and s.plan = 'yearly'"],
   cortesia: ["Cortesia", "u.courtesy_until > now()"],
-  gratuitos: ["Gratuitos", "u.role = 'user' and (s.access_until is null or s.access_until <= now()) and (u.courtesy_until is null or u.courtesy_until <= now())"],
+  hotmart: ["Hotmart", "h.access_until > now()"],
+  gratuitos: ["Gratuitos", "u.role = 'user' and (s.access_until is null or s.access_until <= now()) and (u.courtesy_until is null or u.courtesy_until <= now()) and (h.access_until is null or h.access_until <= now())"],
 } as const;
 type FilterKey = keyof typeof FILTERS;
 
@@ -30,8 +31,9 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
   const q = (sp.q ?? "").trim().slice(0, 100);
   const f: FilterKey = sp.f && sp.f in FILTERS ? (sp.f as FilterKey) : "todos";
   const users = await query<Row>(
-    `select u.id, u.name, u.email, u.role, u.created_at, u.courtesy_until, u.courtesy_note, s.plan, s.status, s.access_until
+    `select u.id, u.name, u.email, u.role, u.created_at, u.courtesy_until, u.courtesy_note, s.plan, s.status, s.access_until, h.access_until as hotmart_until
        from users u left join subscriptions s on s.user_id = u.id
+       left join hotmart_access h on h.email = lower(u.email)
       where u.deleted_at is null
         and ($1 = '' or u.name ilike '%' || $1 || '%' or u.email ilike '%' || $1 || '%')
         and ${FILTERS[f][1]}
@@ -42,6 +44,7 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
   const courtesy = (u: Row) => !!u.courtesy_until && u.courtesy_until > now;
   const situation = (u: Row) => {
     if (u.role === "admin") return "Administrador";
+    if (u.hotmart_until && u.hotmart_until > now && !(u.access_until && u.access_until > now)) return `Assinante Hotmart · até ${formatDate(u.hotmart_until)}`;
     if (courtesy(u) && !(u.access_until && u.access_until > now)) return `Cortesia até ${formatDate(u.courtesy_until!)}`;
     if (u.access_until && u.access_until > new Date()) return `Assinante ${u.plan === "yearly" ? "anual" : "mensal"}${u.status === "canceled" ? " (cancelada)" : ""} · até ${formatDate(u.access_until)}`;
     return "Conta gratuita";

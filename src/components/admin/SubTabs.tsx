@@ -2,7 +2,7 @@ import Link from "next/link";
 
 // Abas dentro de uma area do menu (ex.: Planos > Cupons, Aparencia > Diagnostico)
 const GROUPS = {
-  planos: [["/admin/planos", "Planos"], ["/admin/cupons", "Cupons"]],
+  planos: [["/admin/planos", "Planos"], ["/admin/cupons", "Cupons"], ["/admin/hotmart", "Hotmart"]],
   aparencia: [["/admin/aparencia", "Aparência"], ["/admin/diagnostico", "Diagnóstico"]],
 } as const;
 

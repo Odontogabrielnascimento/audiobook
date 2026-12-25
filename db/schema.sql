@@ -253,3 +253,30 @@ create table if not exists sale_clicks (
   created_at timestamptz not null default now()
 );
 create index if not exists sale_clicks_created_idx on sale_clicks (created_at);
+
+-- ===== Hotmart: acesso liberado automaticamente pelo e-mail do comprador =====
+-- Quem compra na Hotmart pode ainda nao ter conta: o acesso fica pelo e-mail e vale quando a pessoa entra com ele.
+create table if not exists hotmart_access (
+  email           text primary key,
+  name            text,
+  plan            text check (plan in ('monthly', 'yearly')),
+  status          text not null,
+  access_until    timestamptz,
+  transaction     text,
+  subscriber_code text,
+  product_id      text,
+  created_at      timestamptz not null default now(),
+  updated_at      timestamptz not null default now()
+);
+
+-- Avisos recebidos da Hotmart (evita processar duas vezes e mostra no Admin o que chegou)
+create table if not exists hotmart_events (
+  id          text primary key,
+  event       text not null,
+  email       text,
+  product_id  text,
+  transaction text,
+  result      text not null,
+  received_at timestamptz not null default now()
+);
+create index if not exists hotmart_events_received_idx on hotmart_events (received_at desc);
