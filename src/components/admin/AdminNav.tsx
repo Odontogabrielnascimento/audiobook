@@ -19,7 +19,7 @@ export function AdminNav() {
   const active = (href: string) =>
     href === "/admin" ? path === "/admin" || path.startsWith("/admin/livros/") && path !== "/admin/livros/novo"
     : href === "/admin/planos" ? path.startsWith("/admin/planos") || path.startsWith("/admin/cupons") || path.startsWith("/admin/hotmart")
-    : href === "/admin/aparencia" ? path.startsWith("/admin/aparencia") || path.startsWith("/admin/diagnostico") || path.startsWith("/admin/migracao")
+    : href === "/admin/aparencia" ? path.startsWith("/admin/aparencia") || path.startsWith("/admin/diagnostico") || path.startsWith("/admin/video") || path.startsWith("/admin/migracao")
     : path.startsWith(href);
   return (
     <div className="border-b border-line">

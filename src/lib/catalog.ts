@@ -34,6 +34,7 @@ export type Chapter = {
   title: string;
   audio_key: string;
   duration_seconds: number;
+  video_id: string | null; // faixa em video (Bunny Stream)
 };
 
 export type BookAccess = "subscribers" | "sample" | "free";

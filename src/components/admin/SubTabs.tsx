@@ -3,7 +3,7 @@ import Link from "next/link";
 // Abas dentro de uma area do menu (ex.: Planos > Cupons, Aparencia > Diagnostico)
 const GROUPS = {
   planos: [["/admin/planos", "Planos"], ["/admin/cupons", "Cupons"], ["/admin/hotmart", "Hotmart"]],
-  aparencia: [["/admin/aparencia", "Aparência"], ["/admin/diagnostico", "Diagnóstico"]],
+  aparencia: [["/admin/aparencia", "Aparência"], ["/admin/diagnostico", "Diagnóstico"], ["/admin/video", "Vídeo"]],
 } as const;
 
 export function SubTabs({ group, current }: { group: keyof typeof GROUPS; current: string }) {

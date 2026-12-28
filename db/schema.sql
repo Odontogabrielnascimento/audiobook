@@ -280,3 +280,6 @@ create table if not exists hotmart_events (
   received_at timestamptz not null default now()
 );
 create index if not exists hotmart_events_received_idx on hotmart_events (received_at desc);
+
+-- ===== Video (Bunny Stream): faixa que e um video hospedado na Bunny, sem arquivo de audio =====
+alter table chapters add column if not exists video_id text;

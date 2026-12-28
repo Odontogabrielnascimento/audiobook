@@ -8,7 +8,7 @@ type Access = "subscribers" | "sample" | "free";
 
 type Props = {
   book: PlayerBook;
-  chapters: PlayerChapter[];
+  chapters: (PlayerChapter & { video?: boolean })[];
   access: Access;
   loggedIn: boolean;
   subscribed: boolean;
@@ -26,14 +26,18 @@ export function ChapterList({ book, chapters, access, loggedIn, subscribed, prog
   const isFree = (i: number) => access === "free" || (access === "sample" && i === 0);
   const unlocked = (i: number) => subscribed || (loggedIn && isFree(i));
   // Faixas liberadas formam sempre um bloco inicial (amostra: so a primeira)
-  const playable = chapters.filter((_, i) => unlocked(i));
-  const partial = playable.length < chapters.length;
+  const unlockedAll = chapters.filter((_, i) => unlocked(i));
+  // Videos abrem na pagina de assistir; o player de audio recebe so as faixas de audio
+  const playable = unlockedAll.filter((c) => !c.video).map(({ id, title, duration }) => ({ id, title, duration }));
+  const firstVideo = unlockedAll.find((c) => c.video);
+  const partial = unlockedAll.length < chapters.length;
   const playerBook = { ...book, partial };
 
   const resumeIndex = progress ? playable.findIndex((c) => c.id === progress.chapterId) : -1;
   const activeIndex = p.queue?.book.id === book.id ? p.queue.index : -1;
   const signupHref = `/cadastro?next=/livro/${book.slug}`;
   const play = (i: number, at = 0) => p.play(playerBook, playable, i, at);
+  const audioIndex = (id: string) => playable.findIndex((c) => c.id === id);
 
   let cta: React.ReactNode = null;
   if (chapters.length === 0) cta = null;
@@ -43,8 +47,10 @@ export function ChapterList({ book, chapters, access, loggedIn, subscribed, prog
         {access === "free" ? "Criar conta grátis e ouvir" : access === "sample" ? "Criar conta grátis e ouvir a amostra" : "Criar conta para ouvir"}
       </Link>
     );
-  } else if (playable.length === 0) {
+  } else if (unlockedAll.length === 0) {
     cta = <Link href="/assinar" className="btn-primary">Assinar para ouvir</Link>;
+  } else if (playable.length === 0 && firstVideo) {
+    cta = <Link href={`/assistir/${firstVideo.id}`} className="btn-primary">{partial ? "Assistir amostra grátis" : "Começar a assistir"}</Link>;
   } else if (resumeIndex >= 0) {
     cta = (
       <button className="btn-primary" onClick={() => play(resumeIndex, progress!.position)}>
@@ -63,7 +69,7 @@ export function ChapterList({ book, chapters, access, loggedIn, subscribed, prog
     <section className="mt-8">
       <div className="mb-8 flex flex-wrap items-center gap-3">
         <div className="[&>*]:!px-7 [&>*]:!py-3.5 [&>*]:!text-base">{cta}</div>
-        {loggedIn && partial && playable.length > 0 && (
+        {loggedIn && partial && unlockedAll.length > 0 && (
           <Link href="/assinar" className="btn-ghost !px-6 !py-3.5">Assinar para ouvir completo</Link>
         )}
       </div>
@@ -82,7 +88,8 @@ export function ChapterList({ book, chapters, access, loggedIn, subscribed, prog
         <ol className="card divide-y divide-line overflow-hidden">
           {chapters.map((c, i) => {
             const open = unlocked(i);
-            const active = open && i === activeIndex;
+            const ai = audioIndex(c.id);
+            const active = open && !c.video && ai >= 0 && ai === activeIndex;
             const content = (
               <>
                 <span className={`w-6 text-right text-sm tabular-nums ${active ? "text-accent" : "text-muted"}`}>
@@ -96,6 +103,7 @@ export function ChapterList({ book, chapters, access, loggedIn, subscribed, prog
                 </span>
                 <span className="flex items-center gap-2 text-sm tabular-nums text-muted">
                   {!open && <Lock />}
+                  {c.video && <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-semibold text-accent">Vídeo</span>}
                   {fmt(c.duration)}
                 </span>
               </>
@@ -103,8 +111,10 @@ export function ChapterList({ book, chapters, access, loggedIn, subscribed, prog
             const cls = "flex w-full items-center gap-4 px-4 py-3 text-left hover:bg-surface-2";
             return (
               <li key={c.id}>
-                {open ? (
-                  <button className={cls} onClick={() => (active ? p.toggle() : play(i, i === resumeIndex ? progress!.position : 0))}>
+                {open && c.video ? (
+                  <Link href={`/assistir/${c.id}`} className={cls}>{content}</Link>
+                ) : open ? (
+                  <button className={cls} onClick={() => (active ? p.toggle() : play(ai, ai === resumeIndex ? progress!.position : 0))}>
                     {content}
                   </button>
                 ) : (

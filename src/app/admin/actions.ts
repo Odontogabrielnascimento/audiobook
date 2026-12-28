@@ -160,7 +160,7 @@ export async function deleteBook(bookId: string) {
   if (!book) redirect("/admin");
   const chapters = await listChapters(bookId);
   await query("delete from books where id = $1", [bookId]);
-  await Promise.all([deleteFile(book.cover_key), ...chapters.map((c) => deleteFile(c.audio_key))]);
+  await Promise.all([deleteFile(book.cover_key), ...chapters.filter((c) => c.audio_key).map((c) => deleteFile(c.audio_key))]);
   redirect("/admin");
 }
 
@@ -229,7 +229,7 @@ export async function deleteChapter(chapterId: string) {
     [chapterId],
   );
   if (!row) return;
-  await deleteFile(row.audio_key);
+  if (row.audio_key) await deleteFile(row.audio_key);
   revalidatePath(`/admin/livros/${row.book_id}`); revalidatePath("/admin");
 }
 
@@ -413,5 +413,39 @@ export async function saveHotmart(_: { ok?: string; error?: string } | null, for
   if (products.some((p) => !/^\d{1,20}$/.test(p))) return { error: "O ID do produto é só número (aparece em Produtos, na Hotmart)." };
   await setSetting("hotmart_product_ids", products.length ? products.join(",") : null);
   revalidatePath("/admin/hotmart");
+  return { ok: "Salvo." };
+}
+
+// ===== Video (Bunny Stream) =====
+export async function addVideoChapter(bookId: string, input: { title: string; video: string; duration: string }) {
+  await requireAdmin();
+  const { VIDEO_ID_RE } = await import("@/lib/video");
+  const id = input.video.match(VIDEO_ID_RE)?.[0]?.toLowerCase();
+  if (!id) return { error: "Não achei o ID do vídeo. Cole o link do vídeo na Bunny ou o Video ID (formato 1a2b3c4d-...)." };
+  const parts = input.duration.trim().split(":").map((n) => Number(n));
+  if (!input.duration.trim() || parts.some((n) => !Number.isFinite(n) || n < 0) || parts.length > 3)
+    return { error: "Duração no formato mm:ss ou h:mm:ss (ex.: 26:38)." };
+  const seconds = parts.reduce((acc, n) => acc * 60 + n, 0);
+  await query(
+    `insert into chapters (book_id, position, title, audio_key, duration_seconds, video_id)
+     values ($1, coalesce((select max(position) + 1 from chapters where book_id = $1), 1), $2, '', $3, $4)`,
+    [bookId, input.title.trim() || "Episódio", Math.round(seconds), id],
+  );
+  revalidatePath(`/admin/livros/${bookId}`);
+  revalidatePath("/admin");
+  return { ok: true };
+}
+
+export async function saveBunny(_: { ok?: string; error?: string } | null, form: FormData) {
+  await requireAdmin();
+  const lib = String(form.get("library") || "").trim();
+  const key = String(form.get("token") || "").trim();
+  if (lib && !/^\d{1,12}$/.test(lib)) return { error: "O Library ID é só número (aparece em Stream › API, na Bunny)." };
+  await setSetting("bunny_library_id", lib || null);
+  if (key) {
+    if (key.length < 16 || key.length > 200 || /\s/.test(key)) return { error: "Essa chave não parece certa. Copie de novo da Bunny." };
+    await setSetting("bunny_token_key", key);
+  }
+  revalidatePath("/admin/video");
   return { ok: "Salvo." };
 }

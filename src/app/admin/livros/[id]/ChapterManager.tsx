@@ -3,10 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { fmt } from "@/components/player/PlayerBar";
-import { addChapter, deleteChapter, fixChapterDuration, moveChapter, renameChapter } from "../../actions";
+import { addChapter, addVideoChapter, deleteChapter, fixChapterDuration, moveChapter, renameChapter } from "../../actions";
 import { MAX_UPLOAD_MB, audioDuration, probeDuration, sizeMB, tooBigMessage, uploadFile } from "../../upload";
 
-type Ch = { id: string; title: string; duration: number };
+type Ch = { id: string; title: string; duration: number; video?: boolean };
 type Job = { name: string; pct: number; error?: string };
 
 // Ordena "Capitulo 2" antes de "Capitulo 10"
@@ -22,7 +22,7 @@ export function ChapterManager({ bookId, chapters }: { bookId: string; chapters:
   const [busy, setBusy] = useState(false);
   const [pending, startTransition] = useTransition();
   const [fixing, setFixing] = useState(false);
-  const missing = chapters.filter((c) => !c.duration).map((c) => c.id).join(",");
+  const missing = chapters.filter((c) => !c.duration && !c.video).map((c) => c.id).join(",");
 
   // Faixas sem duracao (o navegador nao conseguiu ler no envio): mede agora pelo audio salvo
   useEffect(() => {
@@ -83,6 +83,7 @@ export function ChapterManager({ bookId, chapters }: { bookId: string; chapters:
           {chapters.map((c, i) => (
             <li key={c.id} className="flex items-center gap-2 p-2">
               <span className="w-6 text-right text-sm text-muted tabular-nums">{i + 1}</span>
+              {c.video && <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-semibold text-accent">Vídeo</span>}
               <input
                 className="min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-2 py-1 hover:border-line focus:border-accent focus:outline-none"
                 defaultValue={c.title}
@@ -120,6 +121,46 @@ export function ChapterManager({ bookId, chapters }: { bookId: string; chapters:
         MP3 ou M4A, até {MAX_UPLOAD_MB} MB por arquivo. Recomendado: MP3 mono de 64 kbps (cerca de 28 MB por hora).
         Selecione vários de uma vez: entram em ordem pelo nome do arquivo e o título vem do nome (dá para editar depois).
       </p>
+      <VideoForm bookId={bookId} onDone={() => router.refresh()} />
     </div>
+  );
+}
+
+function VideoForm({ bookId, onDone }: { bookId: string; onDone: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  if (!open) return <button className="btn-ghost" onClick={() => setOpen(true)}>Adicionar vídeo da Bunny</button>;
+  return (
+    <form
+      className="space-y-3 rounded-xl border border-line p-4"
+      onSubmit={(e) => {
+        e.preventDefault(); // nao limpa os campos se der erro
+        const fd = new FormData(e.currentTarget);
+        start(async () => {
+        const r = await addVideoChapter(bookId, { title: String(fd.get("title") || ""), video: String(fd.get("video") || ""), duration: String(fd.get("duration") || "") });
+        if (r.error) setError(r.error); else { setError(null); setOpen(false); onDone(); }
+        });
+      }}
+    >
+      <p className="text-sm font-semibold">Novo vídeo (Bunny Stream)</p>
+      <div>
+        <label htmlFor="v-title" className="mb-1 block text-sm">Título</label>
+        <input id="v-title" name="title" className="input" placeholder="Ex.: Episódio 1 · O Começo" required />
+      </div>
+      <div>
+        <label htmlFor="v-id" className="mb-1 block text-sm">Link ou Video ID na Bunny</label>
+        <input id="v-id" name="video" className="input" placeholder="Cole o link do vídeo ou o Video ID" required />
+      </div>
+      <div>
+        <label htmlFor="v-dur" className="mb-1 block text-sm">Duração</label>
+        <input id="v-dur" name="duration" className="input" placeholder="26:38" inputMode="numeric" required />
+      </div>
+      {error && <p className="text-sm text-danger">{error}</p>}
+      <div className="flex gap-2">
+        <button className="btn-primary" disabled={pending}>{pending ? "Salvando…" : "Adicionar vídeo"}</button>
+        <button type="button" className="btn-ghost" onClick={() => setOpen(false)}>Cancelar</button>
+      </div>
+    </form>
   );
 }

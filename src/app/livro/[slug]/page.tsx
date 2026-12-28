@@ -106,7 +106,7 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
 
         <ChapterList
           book={{ id: book.id, slug: book.slug, title: book.title, author: book.author, coverUrl: coverUrl(book) }}
-          chapters={chapters.map((c) => ({ id: c.id, title: c.title, duration: c.duration_seconds }))}
+          chapters={chapters.map((c) => ({ id: c.id, title: c.title, duration: c.duration_seconds, video: !!c.video_id }))}
           access={book.access}
           loggedIn={!!user}
           subscribed={access}
