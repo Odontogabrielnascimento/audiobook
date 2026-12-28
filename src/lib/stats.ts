@@ -1,4 +1,4 @@
-// Estatisticas do Admin e do ranking. Contas de admin nao entram (filtradas na gravacao).
+// Estatisticas do Admin e do ranking. Tempo de admin conta desde 28/12/2026; cliques de venda de admin nao contam.
 // Tudo so existe a partir do dia em que a coleta foi ao ar.
 import { query, queryOne } from "@/lib/db";
 import { booksByIds, type Book } from "@/lib/catalog";

@@ -131,7 +131,7 @@ export async function Dashboard({ period }: { period: Period }) {
         <Tile label="Novos cadastros" value={n(d.signups.now)} delta={pct(d.signups.now, d.signups.before)} sub={`${pl(d.signups.converted, "virou assinante", "viraram assinantes")} (${convRate}%)`} />
         <Tile label="Tempo ouvido" value={hours(d.listen.seconds)} sub={d.listen.listeners ? `${pl(d.listen.listeners, "ouvinte", "ouvintes")} · ${hours(Math.round(d.listen.seconds / d.listen.listeners))} por pessoa` : "Sem audição no período"} />
       </div>
-      <p className="text-xs text-muted">Período: {periodLabel}. &quot;Recebido no mês&quot; é sempre o mês atual. Contas de administrador não entram na audição nem nos cliques.</p>
+      <p className="text-xs text-muted">Período: {periodLabel}. &quot;Recebido no mês&quot; é sempre o mês atual. O tempo dos administradores entra na audição (desde 28/12/2026); os cliques deles não entram.</p>
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <Panel title="Faturamento por mês" sub="Pagamentos confirmados no Asaas">

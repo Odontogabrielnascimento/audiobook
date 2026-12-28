@@ -83,7 +83,7 @@ export default async function Ranking({ searchParams }: { searchParams: Promise<
       )}
       <p className="mt-3 text-xs text-muted">
         Tempo: minutos efetivamente tocados. Reproduções: vezes em que alguém deu play e ouviu pelo menos 30 segundos.
-        Ouvintes: pessoas diferentes. Concluíram: chegaram ao fim da última faixa no período. Sua conta de administrador não entra na contagem.
+        Ouvintes: pessoas diferentes. Concluíram: chegaram ao fim da última faixa no período. Sua conta de administrador entra na contagem desde 28/12/2026.
       </p>
     </div>
   );

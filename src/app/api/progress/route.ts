@@ -17,9 +17,9 @@ export async function POST(req: Request) {
        chapter_id = excluded.chapter_id, position_seconds = excluded.position_seconds, updated_at = now()`,
     [user.id, bookId, chapterId, Math.max(0, Math.floor(position))],
   );
-  // Tempo efetivamente ouvido nesta sessao (estatisticas). Administradores nao entram na conta.
+  // Tempo efetivamente ouvido nesta sessao (estatisticas). Administradores tambem contam (pedido do dono).
   const delta = Math.floor(Number(listened));
-  if (user.role !== "admin" && uuid.test(String(session)) && delta > 0) {
+  if (uuid.test(String(session)) && delta > 0) {
     await query(
       `insert into listen_sessions (id, user_id, book_id, seconds)
        select $1, $2, id, $4 from books where id = $3
