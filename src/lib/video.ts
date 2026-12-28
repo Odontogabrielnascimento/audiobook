@@ -14,7 +14,8 @@ export async function bunnyConfig() {
   return { libraryId: process.env.BUNNY_LIBRARY_ID || lib, tokenKey: process.env.BUNNY_TOKEN_KEY || key };
 }
 
-export async function embedUrl(videoId: string, ttlSeconds = 4 * 3600) {
+// 1 hora, como no exemplo oficial da Bunny (a pagina gera um link novo a cada visita)
+export async function embedUrl(videoId: string, ttlSeconds = 3600) {
   const { libraryId, tokenKey } = await bunnyConfig();
   if (!libraryId) return null;
   const params = new URLSearchParams({ autoplay: "true", preload: "true", responsive: "true" });

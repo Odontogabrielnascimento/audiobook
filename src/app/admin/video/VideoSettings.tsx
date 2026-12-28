@@ -31,11 +31,12 @@ export function VideoSettings({ library, hasKey }: { library: string; hasKey: bo
 
 export function VideoTest() {
   const [msg, setMsg] = useState<string | null>(null);
+  const [url, setUrl] = useState<string | null>(null);
   const [pending, start] = useTransition();
   return (
     <form
       className="card space-y-3 p-5"
-      onSubmit={(e) => { e.preventDefault(); const v = String(new FormData(e.currentTarget).get("video") || ""); start(async () => setMsg((await testBunnyVideo(v)).msg)); }}
+      onSubmit={(e) => { e.preventDefault(); const v = String(new FormData(e.currentTarget).get("video") || ""); start(async () => { const r = await testBunnyVideo(v); setMsg(r.msg); setUrl(r.url ?? null); }); }}
     >
       <h2 className="text-lg font-semibold">Testar um vídeo</h2>
       <p className="text-sm text-muted">O Sarça pede o vídeo à Bunny com o token, como o navegador do assinante faria, e mostra a resposta.</p>
@@ -43,6 +44,15 @@ export function VideoTest() {
       <input id="test-video" name="video" className="input" placeholder="Video ID (ex.: a040b865-...)" required />
       <button className="btn-primary" disabled={pending}>{pending ? "Testando…" : "Testar"}</button>
       {msg && <p className="text-sm" role="status">{msg}</p>}
+      {url && (
+        <div>
+          <p className="mb-2 text-sm text-muted">Prévia no seu navegador (mesmo link da página do episódio):</p>
+          <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-black">
+            <iframe src={url} title="Prévia do vídeo" className="absolute inset-0 h-full w-full border-0"
+              allow="accelerometer; gyroscope; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+          </div>
+        </div>
+      )}
     </form>
   );
 }
