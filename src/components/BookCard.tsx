@@ -2,14 +2,16 @@ import Link from "next/link";
 import { coverUrl, type Book } from "@/lib/catalog";
 import { formatDuration } from "@/lib/config";
 
-export function Cover({ book, className = "" }: { book: { id: string; title: string; cover_key: string | null }; className?: string }) {
+// Audiolivro: capa vertical (2:3). Video: capa larga (16:9), do tamanho da miniatura da Bunny, sem corte
+export function Cover({ book, className = "" }: { book: { id: string; title: string; cover_key: string | null; kind?: string }; className?: string }) {
   const url = coverUrl(book);
+  const ratio = book.kind === "video" ? "aspect-video" : "aspect-[2/3]";
   return url ? (
     // eslint-disable-next-line @next/next/no-img-element
     <img src={url} alt={`Capa de ${book.title}`} loading="lazy"
-      className={`aspect-[2/3] w-full rounded-lg object-cover shadow-lg shadow-black/40 ring-1 ring-white/5 ${className}`} />
+      className={`${ratio} w-full rounded-lg object-cover shadow-lg shadow-black/40 ring-1 ring-white/5 ${className}`} />
   ) : (
-    <div className={`glow flex aspect-[2/3] w-full items-end rounded-lg p-3 font-serif text-sm font-semibold leading-tight ring-1 ring-white/5 ${className}`}>
+    <div className={`glow flex ${ratio} w-full items-end rounded-lg p-3 font-serif text-sm font-semibold leading-tight ring-1 ring-white/5 ${className}`}>
       {book.title}
     </div>
   );

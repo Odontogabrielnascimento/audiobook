@@ -5,7 +5,7 @@ import { useState } from "react";
 import { setCover } from "../../actions";
 import { uploadFile } from "../../upload";
 
-export function CoverUploader({ bookId }: { bookId: string }) {
+export function CoverUploader({ bookId, wide = false }: { bookId: string; wide?: boolean }) {
   const router = useRouter();
   const [status, setStatus] = useState<string | null>(null);
 
@@ -28,7 +28,7 @@ export function CoverUploader({ bookId }: { bookId: string }) {
         Trocar capa
         <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => onFile(e.target.files?.[0])} />
       </label>
-      <p className="mt-1 text-xs text-muted">{status ?? "Formato de livro (2:3), ex.: 1600×2400 px"}</p>
+      <p className="mt-1 text-xs text-muted">{status ?? (wide ? "Formato largo (16:9), ex.: 1920×1080 px" : "Formato de livro (2:3), ex.: 1600×2400 px")}</p>
     </div>
   );
 }

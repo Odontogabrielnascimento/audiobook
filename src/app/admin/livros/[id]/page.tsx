@@ -43,10 +43,10 @@ export default async function EditBook({ params }: { params: Promise<{ id: strin
         <p className="text-sm text-muted">{book.kind === "video" ? "Envie ao menos um episódio para poder publicar." : "Envie ao menos uma faixa de áudio para poder publicar."}</p>
       )}
 
-      <section className="card grid gap-6 p-6 sm:grid-cols-[160px_1fr]">
+      <section className={`card grid gap-6 p-6 ${book.kind === "video" ? "sm:grid-cols-[240px_1fr]" : "sm:grid-cols-[160px_1fr]"}`}>
         <div className="space-y-3">
           <Cover book={book} />
-          <CoverUploader bookId={id} />
+          <CoverUploader bookId={id} wide={book.kind === "video"} />
           {book.kind === "video" && cdn && chapters.some((c) => c.video_id) && <CoverFromEpisode bookId={id} />}
         </div>
         <BookForm
