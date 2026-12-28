@@ -19,20 +19,34 @@ export default async function Admin() {
   ]);
   const zeroIds = new Set(zero.map((z) => z.book_id));
   const noDuration = books.filter((b) => zeroIds.has(b.id));
-  const published = books.filter((b) => b.published).length;
-  const drafts = books.length - published;
-  // Soma das horas de audio de todos os livros (e so dos publicados)
-  const totalSeconds = books.reduce((t, b) => t + b.total_seconds, 0);
-  const publishedSeconds = books.filter((b) => b.published).reduce((t, b) => t + b.total_seconds, 0);
+  // Audiolivros e videos contados separados (antes os videos entravam como "livros" e "audio")
+  const audios = books.filter((b) => b.kind !== "video");
+  const videos = books.filter((b) => b.kind === "video");
+  const published = audios.filter((b) => b.published).length;
+  const drafts = audios.length - published;
+  const totalSeconds = audios.reduce((t, b) => t + b.total_seconds, 0);
+  const publishedSeconds = audios.filter((b) => b.published).reduce((t, b) => t + b.total_seconds, 0);
+  const videoPublished = videos.filter((b) => b.published).length;
+  const videoSeconds = videos.reduce((t, b) => t + b.total_seconds, 0);
+  const videoEpisodes = videos.reduce((t, b) => t + b.chapter_count, 0);
 
   return (
     <div className="container-page py-8">
       <h1 className="mb-1 text-3xl font-semibold">Painel</h1>
       <p className="mb-4 text-sm text-muted">
-        {books.length} {books.length === 1 ? "livro" : "livros"} · {published} {published === 1 ? "publicado" : "publicados"} · {drafts} {drafts === 1 ? "rascunho" : "rascunhos"}
+        {audios.length} {audios.length === 1 ? "audiolivro" : "audiolivros"} · {published} {published === 1 ? "publicado" : "publicados"} · {drafts} {drafts === 1 ? "rascunho" : "rascunhos"}
         {" · "}<b className="text-ink">{formatDuration(totalSeconds)}</b> de áudio no total
-        <span className="text-xs"> · calculado às {new Date().toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" })}</span>
         {drafts > 0 && publishedSeconds !== totalSeconds && <> ({formatDuration(publishedSeconds)} publicadas)</>}
+        <span className="text-xs"> · calculado às {new Date().toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" })}</span>
+        {videos.length > 0 && (
+          <span className="block">
+            {videos.length} {videos.length === 1 ? "série de vídeo" : "séries de vídeo"} · {videoEpisodes} {videoEpisodes === 1 ? "episódio" : "episódios"} · {videoPublished} {videoPublished === 1 ? "publicada" : "publicadas"}
+            {" · "}<b className="text-ink">{formatDuration(videoSeconds)}</b> de vídeo
+          </span>
+        )}
+        {videos.length > 0 && (
+          <span className="block">Áudio + vídeo: <b className="text-ink">{formatDuration(totalSeconds + videoSeconds)}</b> no total</span>
+        )}
       </p>
       {noDuration.length > 0 && (
         <p className="mb-4 rounded-xl border border-warn/60 px-3 py-2 text-sm text-warn">
