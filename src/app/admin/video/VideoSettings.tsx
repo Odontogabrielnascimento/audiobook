@@ -3,7 +3,7 @@
 import { startTransition, useActionState, useState, useTransition } from "react";
 import { saveBunny, testBunnyVideo } from "../actions";
 
-export function VideoSettings({ library, hasKey, hasApiKey }: { library: string; hasKey: boolean; hasApiKey: boolean }) {
+export function VideoSettings({ library, hasKey, hasApiKey, cdn }: { library: string; hasKey: boolean; hasApiKey: boolean; cdn: string }) {
   const [state, action, pending] = useActionState(saveBunny, null);
   return (
     <form
@@ -25,6 +25,11 @@ export function VideoSettings({ library, hasKey, hasApiKey }: { library: string;
         <input id="apikey" name="apikey" type="password" autoComplete="off" className="input"
           placeholder={hasApiKey ? "Já configurada. Cole outra só se quiser trocar." : "Cole aqui (serve para enviar vídeos pelo Sarça)"} />
         <p className="mt-1 text-xs text-muted">Com ela, você envia os vídeos pelo próprio Sarça, sem abrir a Bunny. Fica só no servidor.</p>
+      </div>
+      <div>
+        <label htmlFor="cdn" className="mb-1 block text-sm font-semibold">CDN Hostname (Stream › Sarça Play › API)</label>
+        <input id="cdn" name="cdn" defaultValue={cdn} className="input" placeholder="vz-xxxxxxxx-xxx.b-cdn.net" autoComplete="off" />
+        <p className="mt-1 text-xs text-muted">Serve para mostrar a miniatura de cada episódio. Não é secreto.</p>
       </div>
       <div className="flex items-center gap-3">
         <button className="btn-primary" disabled={pending}>{pending ? "Salvando…" : "Salvar"}</button>

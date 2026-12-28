@@ -65,3 +65,14 @@ export async function signBunnyUpload(videoId: string) {
   const signature = createHash("sha256").update(`${libraryId}${apiKey}${expirationTime}${videoId}`).digest("hex");
   return { videoId, libraryId: String(libraryId), expirationTime, signature };
 }
+
+// ===== Miniaturas (a Bunny gera uma imagem de cada video) =====
+// Padrao oficial: https://{pull_zone}.b-cdn.net/{video_id}/thumbnail.jpg (docs Bunny: stream/storage-structure)
+export const CDN_HOST_RE = /^vz-[a-z0-9-]+\.b-cdn\.net$/i;
+export async function bunnyCdnHost() {
+  const h = process.env.BUNNY_CDN_HOST || (await getSetting("bunny_cdn_host"));
+  return h && CDN_HOST_RE.test(h) ? h.toLowerCase() : null;
+}
+export function thumbUrl(host: string, videoId: string) {
+  return `https://${host}/${videoId}/thumbnail.jpg`;
+}

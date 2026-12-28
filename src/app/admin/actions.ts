@@ -1,5 +1,6 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
@@ -445,6 +446,10 @@ export async function saveBunny(_: { ok?: string; error?: string } | null, form:
   const key = String(form.get("token") || "").trim();
   if (lib && !/^\d{1,12}$/.test(lib)) return { error: "O Library ID é só número (aparece em Stream › API, na Bunny)." };
   await setSetting("bunny_library_id", lib || null);
+  const cdn = String(form.get("cdn") || "").trim().replace(/^https?:\/\//i, "").replace(/\/.*$/, "");
+  const { CDN_HOST_RE } = await import("@/lib/video");
+  if (cdn && !CDN_HOST_RE.test(cdn)) return { error: "O CDN Hostname tem o formato vz-xxxxxxxx-xxx.b-cdn.net (Stream › Sarça Play › API)." };
+  await setSetting("bunny_cdn_host", cdn ? cdn.toLowerCase() : null);
   const apiKey = String(form.get("apikey") || "").trim();
   if (apiKey) {
     if (apiKey.length < 16 || apiKey.length > 200 || /\s/.test(apiKey)) return { error: "Essa API key não parece certa. Copie de novo em Stream › Sarça Play › API." };
@@ -584,4 +589,30 @@ export async function resetCategoryOrder(categoryId: string) {
   await query("update book_categories set position = null where category_id = $1", [categoryId]);
   revalidatePath(`/admin/categorias/${categoryId}`);
   revalidatePath("/", "layout");
+}
+
+// Capa da serie = miniatura do 1o episodio, puxada da Bunny e guardada como capa normal
+export async function coverFromFirstEpisode(bookId: string) {
+  await requireAdmin();
+  const { bunnyCdnHost, thumbUrl } = await import("@/lib/video");
+  const host = await bunnyCdnHost();
+  if (!host) return { error: "Falta o CDN Hostname em Admin › Aparência › Vídeo." };
+  const ch = await queryOne<{ video_id: string }>(
+    "select video_id from chapters where book_id = $1 and video_id is not null order by position, created_at limit 1", [bookId]);
+  if (!ch) return { error: "Esta série ainda não tem episódios." };
+  // A biblioteca so entrega arquivos para o site do Sarca, por isso o Referer
+  const r = await fetch(thumbUrl(host, ch.video_id), { headers: { Referer: "https://www.sarcaplay.com.br/" }, cache: "no-store" })
+    .catch(() => null);
+  if (!r) return { error: "Sem resposta da Bunny. Confira o CDN Hostname e tente de novo." };
+  const type = r.headers.get("content-type") || "";
+  if (!r.ok || !type.startsWith("image/")) {
+    return { error: r.status === 404 ? "A Bunny ainda não gerou a miniatura (espere terminar de converter)." : `A Bunny não entregou a imagem (${r.status}).` };
+  }
+  const bytes = new Uint8Array(await r.arrayBuffer());
+  if (bytes.length > 5 * 1024 * 1024) return { error: "Imagem grande demais." };
+  const { putFile } = await import("@/lib/storage");
+  const key = `covers/${randomUUID()}.jpg`;
+  await putFile(key, bytes, "image/jpeg");
+  await setCover(bookId, key);
+  return { ok: true };
 }

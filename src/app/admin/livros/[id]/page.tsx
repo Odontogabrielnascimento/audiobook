@@ -7,7 +7,8 @@ import { categoriesOfBook, getBookById, listCategories, listChapters, listSeries
 import { deleteBook, togglePublished, updateBook } from "../../actions";
 import { BookForm } from "../../BookForm";
 import { ChapterManager } from "./ChapterManager";
-import { bunnyApiKey, bunnyConfig } from "@/lib/video";
+import { bunnyApiKey, bunnyCdnHost, bunnyConfig } from "@/lib/video";
+import { CoverFromEpisode } from "./CoverFromEpisode";
 import { CoverUploader } from "./CoverUploader";
 
 export const metadata = { title: "Editar livro" };
@@ -22,6 +23,7 @@ export default async function EditBook({ params }: { params: Promise<{ id: strin
     listChapters(id), listCategories(), listSeries(), categoriesOfBook(id),
   ]);
 
+  const cdn = book.kind === "video" ? await bunnyCdnHost() : null;
   return (
     <div className="container-page max-w-3xl space-y-6 py-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -45,6 +47,7 @@ export default async function EditBook({ params }: { params: Promise<{ id: strin
         <div className="space-y-3">
           <Cover book={book} />
           <CoverUploader bookId={id} />
+          {book.kind === "video" && cdn && chapters.some((c) => c.video_id) && <CoverFromEpisode bookId={id} />}
         </div>
         <BookForm
           action={updateBook.bind(null, id)}
@@ -62,6 +65,7 @@ export default async function EditBook({ params }: { params: Promise<{ id: strin
           bookId={id}
           chapters={chapters.map((c) => ({ id: c.id, title: c.title, duration: c.duration_seconds, video: c.video_id }))}
           kind={book.kind}
+          cdn={cdn}
           bunnyUpload={!!(await bunnyApiKey()) && !!(await bunnyConfig()).libraryId}
         />
       </section>

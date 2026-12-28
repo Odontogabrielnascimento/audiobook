@@ -17,7 +17,7 @@ function titleFromFile(name: string) {
   return name.replace(/\.[^.]+$/, "").replace(/[_]+/g, " ").trim();
 }
 
-export function ChapterManager({ bookId, chapters, bunnyUpload = false, kind = "audio" }: { bookId: string; chapters: Ch[]; bunnyUpload?: boolean; kind?: "audio" | "video" }) {
+export function ChapterManager({ bookId, chapters, bunnyUpload = false, kind = "audio", cdn = null }: { bookId: string; chapters: Ch[]; bunnyUpload?: boolean; kind?: "audio" | "video"; cdn?: string | null }) {
   const router = useRouter();
   const [jobs, setJobs] = useState<Job[]>([]);
   const [busy, setBusy] = useState(false);
@@ -84,7 +84,13 @@ export function ChapterManager({ bookId, chapters, bunnyUpload = false, kind = "
           {chapters.map((c, i) => (
             <li key={c.id} className="flex items-center gap-2 p-2">
               <span className="w-6 text-right text-sm text-muted tabular-nums">{i + 1}</span>
-              {c.video && <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-semibold text-accent" title={`Video ID na Bunny: ${c.video}`}>Vídeo · {c.video.slice(0, 8)}…</span>}
+              {c.video && cdn && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={`https://${cdn}/${c.video}/thumbnail.jpg`} alt="" loading="lazy"
+                  className="aspect-video w-20 shrink-0 rounded-md bg-paper object-cover"
+                  onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} />
+              )}
+              {c.video && !cdn && <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-semibold text-accent" title={`Video ID na Bunny: ${c.video}`}>Vídeo · {c.video.slice(0, 8)}…</span>}
               <input
                 className="min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-2 py-1 hover:border-line focus:border-accent focus:outline-none"
                 defaultValue={c.title}

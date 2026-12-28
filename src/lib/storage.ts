@@ -61,6 +61,18 @@ export async function saveLocal(key: string, body: ReadableStream<Uint8Array>) {
   await pipeline(Readable.fromWeb(body as import("node:stream/web").ReadableStream), createWriteStream(file));
 }
 
+// Grava um arquivo pequeno vindo do proprio servidor (ex.: capa puxada da Bunny)
+export async function putFile(key: string, bytes: Uint8Array, contentType: string) {
+  if (!isSafeKey(key)) throw new Error("Chave de arquivo invalida");
+  if (driver === "s3") {
+    await s3Client().send(new PutObjectCommand({ Bucket: bucket(), Key: key, Body: bytes, ContentType: contentType }));
+    return;
+  }
+  const file = localPath(key);
+  await mkdir(path.dirname(file), { recursive: true });
+  await import("node:fs/promises").then((fs) => fs.writeFile(file, bytes));
+}
+
 // URL temporaria de leitura (apenas no modo s3)
 export async function signedReadUrl(key: string, seconds = 60 * 10) {
   return getSignedUrl(s3Client(), new GetObjectCommand({ Bucket: bucket(), Key: key }), {
