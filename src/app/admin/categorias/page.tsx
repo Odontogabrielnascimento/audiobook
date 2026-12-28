@@ -12,7 +12,7 @@ export default async function Categorias() {
   return (
     <div className="container-page max-w-2xl py-8">
       <h1 className="mb-2 text-3xl font-semibold">Categorias</h1>
-      <p className="mb-6 text-muted">A ordem aqui é a ordem das prateleiras na página inicial. Categorias sem livros publicados não aparecem para o público. A categoria “Todos” é automática: aparece sempre em primeiro, com todos os livros publicados em ordem alfabética, e não precisa ser criada aqui.</p>
+      <p className="mb-6 text-muted">A ordem aqui é a ordem das prateleiras na página inicial. Categorias sem livros publicados não aparecem para o público. A categoria “Todos” é automática: aparece sempre em primeiro, com todos os audiolivros publicados em ordem alfabética (vídeos ficam de fora), e não precisa ser criada aqui.</p>
 
       <form action={createCategory} className="mb-6 flex gap-2">
         <input name="name" className="input" placeholder="Nova categoria (ex.: Vida cristã)" required maxLength={60} />

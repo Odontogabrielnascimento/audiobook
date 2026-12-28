@@ -268,8 +268,8 @@ export function slugify(text: string) {
     .slice(0, 80) || "item";
 }
 
-// "Todos": o catalogo publicado inteiro, em ordem alfabetica (pagina /categoria/todos, automatica)
+// "Todos": os audiolivros publicados (videos ficam de fora por enquanto), em ordem alfabetica (pagina /categoria/todos, automatica)
 export const ALL_SLUG = "todos";
 export function allBooksAlphabetical() {
-  return query<Book>(`${BOOK_SELECT} where b.published order by ${norm("b.title")}, b.title`);
+  return query<Book>(`${BOOK_SELECT} where b.published and b.kind = 'audio' order by ${norm("b.title")}, b.title`);
 }
