@@ -3,7 +3,8 @@ import { createHash } from "node:crypto";
 import { getSetting } from "./settings";
 
 // Bunny Stream: o video fica na biblioteca da Bunny e toca pelo player embutido dela.
-// Com "Embed view token authentication" ligado, cada link leva um token que expira:
+// Com "Embed view token authentication" ligado, cada link leva um token que expira
+// (conforme github.com/BunnyWay/documentation, stream/token-authentication.mdx):
 //   token = SHA256_HEX(chave_do_token + id_do_video + expira_em_segundos_unix)
 
 export const VIDEO_ID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
@@ -22,5 +23,5 @@ export async function embedUrl(videoId: string, ttlSeconds = 4 * 3600) {
     params.set("token", createHash("sha256").update(tokenKey + videoId + expires).digest("hex"));
     params.set("expires", String(expires));
   }
-  return `https://iframe.mediadelivery.net/embed/${libraryId}/${videoId}?${params}`;
+  return `https://player.mediadelivery.net/embed/${libraryId}/${videoId}?${params}`;
 }
