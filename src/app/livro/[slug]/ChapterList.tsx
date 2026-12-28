@@ -49,6 +49,13 @@ export function ChapterList({ book, chapters, access, loggedIn, subscribed, prog
     );
   } else if (unlockedAll.length === 0) {
     cta = <Link href="/assinar" className="btn-primary">Assinar para ouvir</Link>;
+  } else if (progress && unlockedAll.find((c) => c.id === progress.chapterId)?.video) {
+    const v = unlockedAll.find((c) => c.id === progress.chapterId)!;
+    cta = (
+      <Link href={`/assistir/${v.id}`} className="btn-primary">
+        {progress.position > 5 ? `Continuar · ${v.title} (${fmt(progress.position)})` : `Assistir · ${v.title}`}
+      </Link>
+    );
   } else if (playable.length === 0 && firstVideo) {
     cta = <Link href={`/assistir/${firstVideo.id}`} className="btn-primary">{partial ? "Assistir amostra grátis" : "Começar a assistir"}</Link>;
   } else if (resumeIndex >= 0) {
