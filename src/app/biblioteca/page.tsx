@@ -89,7 +89,7 @@ export default async function Biblioteca({ searchParams }: { searchParams: Promi
       {welcome && user && !access && (
         <div className="container-page pt-4"><WelcomeNotice name={user.name} hasFreeBooks={free.length > 0} /></div>
       )}
-      {look && <div className="container-page pt-4"><KindTabs current={kind} /></div>}
+      {look && <div className="container-page pb-6 pt-4"><KindTabs current={kind} /></div>}
       <HeroCarousel
         items={featured.map((b) => ({
           slug: b.slug,
