@@ -26,3 +26,42 @@ export async function embedUrl(videoId: string, ttlSeconds = 3600) {
   }
   return `https://player.mediadelivery.net/embed/${libraryId}/${videoId}?${params}`;
 }
+
+// ===== Envio direto para a Bunny (TUS), conforme o exemplo oficial BunnyWay/examples/stream/upload-tus-nextjs =====
+// O navegador manda o arquivo direto para a Bunny; o servidor so cria o video e assina o envio.
+
+export async function bunnyApiKey() {
+  return process.env.BUNNY_API_KEY || (await getSetting("bunny_api_key"));
+}
+
+async function bunnyApi<T>(path: string, init?: RequestInit): Promise<T> {
+  const { libraryId } = await bunnyConfig();
+  const apiKey = await bunnyApiKey();
+  if (!libraryId || !apiKey) throw new Error("Falta o Library ID ou a API key da biblioteca (Admin › Aparência › Vídeo).");
+  const r = await fetch(`https://video.bunnycdn.com/library/${libraryId}/videos${path}`, {
+    ...init,
+    headers: { AccessKey: apiKey, Accept: "application/json", "Content-Type": "application/json" },
+    cache: "no-store",
+  });
+  if (!r.ok) throw new Error(r.status === 401 ? "A Bunny recusou a API key (401). Confira em Stream › Sarça Play › API." : `A Bunny respondeu ${r.status}.`);
+  return r.json() as Promise<T>;
+}
+
+// Status da Bunny: 0 criado (esperando arquivo), 4 pronto, 5 erro, 6 falha no envio
+export type BunnyVideo = { guid: string; status: number; length: number; encodeProgress: number };
+
+export function getBunnyVideo(videoId: string) {
+  return bunnyApi<BunnyVideo>(`/${encodeURIComponent(videoId)}`);
+}
+
+export async function createBunnyVideo(title: string) {
+  return (await bunnyApi<{ guid: string }>("", { method: "POST", body: JSON.stringify({ title }) })).guid;
+}
+
+export async function signBunnyUpload(videoId: string) {
+  const { libraryId } = await bunnyConfig();
+  const apiKey = await bunnyApiKey();
+  const expirationTime = Math.floor(Date.now() / 1000) + 24 * 3600; // envio lento tem ate 24h
+  const signature = createHash("sha256").update(`${libraryId}${apiKey}${expirationTime}${videoId}`).digest("hex");
+  return { videoId, libraryId: String(libraryId), expirationTime, signature };
+}

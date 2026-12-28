@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { fmt } from "@/components/player/PlayerBar";
 import { addChapter, addVideoChapter, deleteChapter, fixChapterDuration, moveChapter, renameChapter } from "../../actions";
+import { BunnyUploader } from "./BunnyUploader";
 import { MAX_UPLOAD_MB, audioDuration, probeDuration, sizeMB, tooBigMessage, uploadFile } from "../../upload";
 
 type Ch = { id: string; title: string; duration: number; video?: string | null };
@@ -16,7 +17,7 @@ function titleFromFile(name: string) {
   return name.replace(/\.[^.]+$/, "").replace(/[_]+/g, " ").trim();
 }
 
-export function ChapterManager({ bookId, chapters }: { bookId: string; chapters: Ch[] }) {
+export function ChapterManager({ bookId, chapters, bunnyUpload = false }: { bookId: string; chapters: Ch[]; bunnyUpload?: boolean }) {
   const router = useRouter();
   const [jobs, setJobs] = useState<Job[]>([]);
   const [busy, setBusy] = useState(false);
@@ -90,7 +91,7 @@ export function ChapterManager({ bookId, chapters }: { bookId: string; chapters:
                 aria-label={`Título da faixa ${i + 1}`}
                 onBlur={(e) => e.target.value !== c.title && act(() => renameChapter(c.id, e.target.value))}
               />
-              <span className={`hidden text-sm tabular-nums sm:inline ${c.duration ? "text-muted" : "text-warn"}`}>{c.duration ? fmt(c.duration) : fixing ? "medindo…" : "sem duração"}</span>
+              <span className={`hidden text-sm tabular-nums sm:inline ${c.duration ? "text-muted" : "text-warn"}`}>{c.duration ? fmt(c.duration) : c.video ? "convertendo…" : fixing ? "medindo…" : "sem duração"}</span>
               <button className="rounded p-1.5 hover:bg-paper disabled:opacity-30" disabled={i === 0} onClick={() => act(() => moveChapter(c.id, -1))} aria-label="Subir">↑</button>
               <button className="rounded p-1.5 hover:bg-paper disabled:opacity-30" disabled={i === chapters.length - 1} onClick={() => act(() => moveChapter(c.id, 1))} aria-label="Descer">↓</button>
               <button
@@ -121,7 +122,11 @@ export function ChapterManager({ bookId, chapters }: { bookId: string; chapters:
         MP3 ou M4A, até {MAX_UPLOAD_MB} MB por arquivo. Recomendado: MP3 mono de 64 kbps (cerca de 28 MB por hora).
         Selecione vários de uma vez: entram em ordem pelo nome do arquivo e o título vem do nome (dá para editar depois).
       </p>
-      <VideoForm bookId={bookId} onDone={() => router.refresh()} />
+      <div className="space-y-3 border-t border-line pt-4">
+        <p className="text-sm font-semibold">Vídeos (Bunny Stream)</p>
+        <BunnyUploader bookId={bookId} configured={bunnyUpload} waiting={chapters.filter((c) => c.video && !c.duration).map((c) => c.id)} />
+        <VideoForm bookId={bookId} onDone={() => router.refresh()} />
+      </div>
     </div>
   );
 }
@@ -130,7 +135,7 @@ function VideoForm({ bookId, onDone }: { bookId: string; onDone: () => void }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  if (!open) return <button className="btn-ghost" onClick={() => setOpen(true)}>Adicionar vídeo da Bunny</button>;
+  if (!open) return <button className="btn-ghost" onClick={() => setOpen(true)}>Adicionar vídeo que já está na Bunny</button>;
   return (
     <form
       className="space-y-3 rounded-xl border border-line p-4"

@@ -442,6 +442,11 @@ export async function saveBunny(_: { ok?: string; error?: string } | null, form:
   const key = String(form.get("token") || "").trim();
   if (lib && !/^\d{1,12}$/.test(lib)) return { error: "O Library ID é só número (aparece em Stream › API, na Bunny)." };
   await setSetting("bunny_library_id", lib || null);
+  const apiKey = String(form.get("apikey") || "").trim();
+  if (apiKey) {
+    if (apiKey.length < 16 || apiKey.length > 200 || /\s/.test(apiKey)) return { error: "Essa API key não parece certa. Copie de novo em Stream › Sarça Play › API." };
+    await setSetting("bunny_api_key", apiKey);
+  }
   if (key) {
     if (key.length < 16 || key.length > 200 || /\s/.test(key)) return { error: "Essa chave não parece certa. Copie de novo da Bunny." };
     await setSetting("bunny_token_key", key);
@@ -474,4 +479,60 @@ export async function testBunnyVideo(video: string) {
   else if (withSite === 404) msg = "A Bunny não achou esse vídeo nessa biblioteca (404): confira o Video ID e o Library ID.";
   else msg = `A Bunny respondeu ${withSite || "sem resposta"}.`;
   return { msg: `${msg} [www: ${withSite || "—"} · sem www: ${bare || "—"} · sem site: ${noReferer || "—"} · chave: ${keyShape}]`, url };
+}
+
+// ===== Envio de video direto para a Bunny =====
+// 1) cria o video na Bunny e assina o envio (o navegador manda o arquivo direto para la)
+export async function startBunnyUpload(title: string, resumeVideoId: string | null) {
+  await requireAdmin();
+  const v = await import("@/lib/video");
+  try {
+    if (resumeVideoId && v.VIDEO_ID_RE.test(resumeVideoId)) {
+      const cur = await v.getBunnyVideo(resumeVideoId).catch(() => null);
+      if (cur?.status === 0) return { ok: true as const, ...(await v.signBunnyUpload(resumeVideoId)) };
+    }
+    const id = await v.createBunnyVideo(title.trim().slice(0, 200) || "Vídeo");
+    return { ok: true as const, ...(await v.signBunnyUpload(id)) };
+  } catch (e) {
+    return { ok: false as const, error: e instanceof Error ? e.message : "Erro ao falar com a Bunny" };
+  }
+}
+
+// 2) arquivo enviado: vira episodio do livro (a duracao chega quando a Bunny terminar de converter)
+export async function finishBunnyUpload(bookId: string, title: string, videoId: string) {
+  await requireAdmin();
+  const { VIDEO_ID_RE } = await import("@/lib/video");
+  if (!VIDEO_ID_RE.test(videoId)) return;
+  await query(
+    `insert into chapters (book_id, position, title, audio_key, duration_seconds, video_id)
+     select $1, coalesce((select max(position) + 1 from chapters where book_id = $1), 1), $2, '', 0, $3
+     where not exists (select 1 from chapters where book_id = $1 and video_id = $3)`,
+    [bookId, title.trim() || "Episódio", videoId.toLowerCase()],
+  );
+  revalidatePath(`/admin/livros/${bookId}`);
+  revalidatePath("/admin");
+}
+
+// 3) episodios sem duracao: pergunta a Bunny se ja terminou de converter
+export async function refreshVideoDurations(bookId: string) {
+  await requireAdmin();
+  const { getBunnyVideo } = await import("@/lib/video");
+  const rows = await query<{ id: string; video_id: string }>(
+    "select id, video_id from chapters where book_id = $1 and video_id is not null and duration_seconds = 0", [bookId],
+  );
+  const out: Record<string, string> = {};
+  let changed = false;
+  for (const r of rows) {
+    try {
+      const v = await getBunnyVideo(r.video_id);
+      if (v.status === 4 && v.length > 0) {
+        await query("update chapters set duration_seconds = $2 where id = $1 and duration_seconds = 0", [r.id, Math.round(v.length)]);
+        changed = true;
+      } else out[r.id] = v.status >= 5 ? "erro na Bunny" : `convertendo${v.encodeProgress ? ` ${v.encodeProgress}%` : "…"}`;
+    } catch (e) {
+      out[r.id] = e instanceof Error ? e.message : "sem resposta da Bunny";
+    }
+  }
+  if (changed) { revalidatePath(`/admin/livros/${bookId}`); revalidatePath("/admin"); }
+  return { pending: out, changed };
 }

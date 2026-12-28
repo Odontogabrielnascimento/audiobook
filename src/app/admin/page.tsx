@@ -15,7 +15,7 @@ export default async function Admin() {
   const [books, usage, zero] = await Promise.all([
     listBooks({ includeUnpublished: true }),
     storageUsage(),
-    query<{ book_id: string }>("select distinct book_id from chapters where duration_seconds = 0"),
+    query<{ book_id: string }>("select distinct book_id from chapters where duration_seconds = 0 and video_id is null"),
   ]);
   const zeroIds = new Set(zero.map((z) => z.book_id));
   const noDuration = books.filter((b) => zeroIds.has(b.id));

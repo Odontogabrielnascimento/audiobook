@@ -3,7 +3,7 @@
 import { startTransition, useActionState, useState, useTransition } from "react";
 import { saveBunny, testBunnyVideo } from "../actions";
 
-export function VideoSettings({ library, hasKey }: { library: string; hasKey: boolean }) {
+export function VideoSettings({ library, hasKey, hasApiKey }: { library: string; hasKey: boolean; hasApiKey: boolean }) {
   const [state, action, pending] = useActionState(saveBunny, null);
   return (
     <form
@@ -19,6 +19,12 @@ export function VideoSettings({ library, hasKey }: { library: string; hasKey: bo
         <input id="token" name="token" type="password" autoComplete="off" className="input"
           placeholder={hasKey ? "Já configurada. Cole outra só se quiser trocar." : "Cole aqui a chave"} />
         <p className="mt-1 text-xs text-muted">Fica guardada só no servidor e nunca aparece de novo nesta tela.</p>
+      </div>
+      <div>
+        <label htmlFor="apikey" className="mb-1 block text-sm font-semibold">API key da biblioteca (Stream › Sarça Play › API)</label>
+        <input id="apikey" name="apikey" type="password" autoComplete="off" className="input"
+          placeholder={hasApiKey ? "Já configurada. Cole outra só se quiser trocar." : "Cole aqui (serve para enviar vídeos pelo Sarça)"} />
+        <p className="mt-1 text-xs text-muted">Com ela, você envia os vídeos pelo próprio Sarça, sem abrir a Bunny. Fica só no servidor.</p>
       </div>
       <div className="flex items-center gap-3">
         <button className="btn-primary" disabled={pending}>{pending ? "Salvando…" : "Salvar"}</button>

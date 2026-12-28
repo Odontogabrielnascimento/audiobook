@@ -7,6 +7,7 @@ import { categoriesOfBook, getBookById, listCategories, listChapters, listSeries
 import { deleteBook, togglePublished, updateBook } from "../../actions";
 import { BookForm } from "../../BookForm";
 import { ChapterManager } from "./ChapterManager";
+import { bunnyApiKey, bunnyConfig } from "@/lib/video";
 import { CoverUploader } from "./CoverUploader";
 
 export const metadata = { title: "Editar livro" };
@@ -57,6 +58,7 @@ export default async function EditBook({ params }: { params: Promise<{ id: strin
         <ChapterManager
           bookId={id}
           chapters={chapters.map((c) => ({ id: c.id, title: c.title, duration: c.duration_seconds, video: c.video_id }))}
+          bunnyUpload={!!(await bunnyApiKey()) && !!(await bunnyConfig()).libraryId}
         />
       </section>
 

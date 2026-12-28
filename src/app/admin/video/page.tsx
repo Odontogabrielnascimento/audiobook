@@ -1,6 +1,6 @@
 import { SubTabs } from "@/components/admin/SubTabs";
 import { requireAdmin } from "@/lib/auth";
-import { bunnyConfig } from "@/lib/video";
+import { bunnyApiKey, bunnyConfig } from "@/lib/video";
 import { VideoSettings, VideoTest } from "./VideoSettings";
 
 export const metadata = { title: "Vídeo" };
@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 export default async function Video() {
   await requireAdmin();
-  const { libraryId, tokenKey } = await bunnyConfig();
+  const [{ libraryId, tokenKey }, apiKey] = await Promise.all([bunnyConfig(), bunnyApiKey()]);
   return (
     <div className="container-page max-w-3xl space-y-6 py-8">
       <SubTabs group="aparencia" current="/admin/video" />
@@ -22,7 +22,7 @@ export default async function Video() {
       <p className={`text-sm font-semibold ${libraryId && tokenKey ? "text-accent" : "text-warn"}`}>
         {!libraryId ? "Falta o Library ID." : !tokenKey ? "Falta a chave do token: sem ela, os vídeos não tocam (a biblioteca exige token)." : "Configurado."}
       </p>
-      <VideoSettings library={libraryId ?? ""} hasKey={!!tokenKey} />
+      <VideoSettings library={libraryId ?? ""} hasKey={!!tokenKey} hasApiKey={!!apiKey} />
       <VideoTest />
       <section className="card space-y-2 p-5 text-sm">
         <h2 className="text-lg font-semibold">Na Bunny, deixe assim</h2>
