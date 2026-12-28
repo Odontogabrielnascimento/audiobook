@@ -56,7 +56,7 @@ export default async function EditBook({ params }: { params: Promise<{ id: strin
         <h2 className="mb-4 text-xl font-semibold">Faixas de áudio e vídeo</h2>
         <ChapterManager
           bookId={id}
-          chapters={chapters.map((c) => ({ id: c.id, title: c.title, duration: c.duration_seconds, video: !!c.video_id }))}
+          chapters={chapters.map((c) => ({ id: c.id, title: c.title, duration: c.duration_seconds, video: c.video_id }))}
         />
       </section>
 

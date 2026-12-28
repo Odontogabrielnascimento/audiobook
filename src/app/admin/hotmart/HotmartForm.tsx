@@ -1,12 +1,15 @@
 "use client";
 
-import { useActionState } from "react";
+import { startTransition, useActionState } from "react";
 import { saveHotmart } from "../actions";
 
 export function HotmartForm({ hasToken, products }: { hasToken: boolean; products: string }) {
   const [state, action, pending] = useActionState(saveHotmart, null);
   return (
-    <form action={action} className="card space-y-4 p-5">
+    <form
+      // onSubmit em vez de action: nao apaga o que foi digitado quando da erro
+      onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); startTransition(() => action(fd)); }}
+      className="card space-y-4 p-5">
       <div>
         <label htmlFor="hottok" className="mb-1 block text-sm font-semibold">Hottok da sua conta Hotmart</label>
         <input id="hottok" name="hottok" type="password" autoComplete="off" className="input"

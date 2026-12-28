@@ -6,7 +6,7 @@ import { fmt } from "@/components/player/PlayerBar";
 import { addChapter, addVideoChapter, deleteChapter, fixChapterDuration, moveChapter, renameChapter } from "../../actions";
 import { MAX_UPLOAD_MB, audioDuration, probeDuration, sizeMB, tooBigMessage, uploadFile } from "../../upload";
 
-type Ch = { id: string; title: string; duration: number; video?: boolean };
+type Ch = { id: string; title: string; duration: number; video?: string | null };
 type Job = { name: string; pct: number; error?: string };
 
 // Ordena "Capitulo 2" antes de "Capitulo 10"
@@ -83,7 +83,7 @@ export function ChapterManager({ bookId, chapters }: { bookId: string; chapters:
           {chapters.map((c, i) => (
             <li key={c.id} className="flex items-center gap-2 p-2">
               <span className="w-6 text-right text-sm text-muted tabular-nums">{i + 1}</span>
-              {c.video && <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-semibold text-accent">Vídeo</span>}
+              {c.video && <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-semibold text-accent" title={`Video ID na Bunny: ${c.video}`}>Vídeo · {c.video.slice(0, 8)}…</span>}
               <input
                 className="min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-2 py-1 hover:border-line focus:border-accent focus:outline-none"
                 defaultValue={c.title}

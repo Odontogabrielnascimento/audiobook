@@ -1,12 +1,15 @@
 "use client";
 
-import { useActionState } from "react";
+import { startTransition, useActionState } from "react";
 import { saveBunny } from "../actions";
 
 export function VideoSettings({ library, hasKey }: { library: string; hasKey: boolean }) {
   const [state, action, pending] = useActionState(saveBunny, null);
   return (
-    <form action={action} className="card space-y-4 p-5">
+    <form
+      // onSubmit em vez de action: nao apaga o que foi digitado quando da erro
+      onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); startTransition(() => action(fd)); }}
+      className="card space-y-4 p-5">
       <div>
         <label htmlFor="library" className="mb-1 block text-sm font-semibold">Video Library ID</label>
         <input id="library" name="library" defaultValue={library} className="input" inputMode="numeric" placeholder="Ex.: 855492" />
