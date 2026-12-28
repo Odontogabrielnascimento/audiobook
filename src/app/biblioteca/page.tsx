@@ -52,7 +52,11 @@ export default async function Biblioteca({ searchParams }: { searchParams: Promi
   // Top 10 e ranking de audiolivros (videos ficam de fora)
   const topAudio = look ? top.filter((b) => b.kind !== "video") : top;
   const showTop = topAudio.length >= 3;
-  const featured = byKind(featuredAll, 6);
+  // Administrador ve tambem os videos em destaque ainda em rascunho
+  const draftFeatured = look && user?.role === "admin"
+    ? (await listBooks({ includeUnpublished: true, limit: 300 })).filter((b) => !b.published && b.featured && b.kind === "video")
+    : [];
+  const featured = byKind([...draftFeatured, ...featuredAll], 6);
   const resume = byKind(resumeAll, 12);
   const wantList = byKind(wantAll, 30);
   const free = kind === "video" ? videoOnly(freeAll) : audioOnly(freeAll);

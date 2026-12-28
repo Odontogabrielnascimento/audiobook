@@ -86,10 +86,25 @@ export function BookCard({ book, subtitle }: { book: Book; subtitle?: string }) 
   );
 }
 
+// Grade de livros; se houver videos, eles vem numa grade propria (capa larga) abaixo
 export function BookGrid({ books }: { books: Book[] }) {
+  const audio = books.filter((b) => b.kind !== "video");
+  const video = books.filter((b) => b.kind === "video");
   return (
-    <div className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
-      {books.map((b) => <BookCard key={b.id} book={b} />)}
+    <div className="space-y-10">
+      {audio.length > 0 && (
+        <div className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
+          {audio.map((b) => <BookCard key={b.id} book={b} />)}
+        </div>
+      )}
+      {video.length > 0 && (
+        <section>
+          {audio.length > 0 && <h2 className="mb-4 text-xl font-semibold">Vídeos</h2>}
+          <div className="grid grid-cols-1 gap-x-5 gap-y-7 sm:grid-cols-2 lg:grid-cols-4">
+            {video.map((b) => <VideoCard key={b.id} book={b} />)}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
