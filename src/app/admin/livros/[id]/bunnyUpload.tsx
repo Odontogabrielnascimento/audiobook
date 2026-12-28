@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { finishBunnyUpload, startBunnyUpload } from "../../actions";
 
 export type Job = { name: string; pct: number; done?: boolean; error?: string };
@@ -82,5 +83,27 @@ export function JobList({ jobs }: { jobs: Job[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+// Area que aceita clicar (abre a janela) ou arrastar os arquivos de video para dentro
+export function VideoDrop({ onFiles, disabled, label }: { onFiles: (f: File[]) => void; disabled?: boolean; label: string }) {
+  const [over, setOver] = useState(false);
+  const take = (list: FileList | null | undefined) => {
+    const f = [...(list ?? [])].filter((x) => x.type.startsWith("video/") || /\.(mp4|mov|m4v|mkv|webm|avi)$/i.test(x.name));
+    if (f.length) onFiles(f);
+  };
+  return (
+    <label
+      onDragOver={(e) => { e.preventDefault(); if (!disabled) setOver(true); }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => { e.preventDefault(); setOver(false); if (!disabled) take(e.dataTransfer.files); }}
+      className={`flex cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed px-4 py-8 text-center transition
+        ${over ? "border-accent bg-accent-soft" : "border-line hover:border-accent"} ${disabled ? "pointer-events-none opacity-50" : ""}`}>
+      <span className="font-semibold">{label}</span>
+      <span className="text-xs text-muted">Arraste os vídeos para cá ou clique para escolher</span>
+      <input type="file" accept="video/*" multiple className="sr-only" disabled={disabled}
+        onChange={(e) => { take(e.target.files); e.target.value = ""; }} />
+    </label>
   );
 }

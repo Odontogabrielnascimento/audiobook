@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createVideoQuick } from "../../actions";
-import { JobList, seriesTitle, sortFiles, uploadToBunny, type Job } from "../../livros/[id]/bunnyUpload";
+import { JobList, VideoDrop, seriesTitle, sortFiles, uploadToBunny, type Job } from "../../livros/[id]/bunnyUpload";
 
 // Novo video em uma tela: escolhe os arquivos, confere o titulo sugerido e envia
 export function QuickVideo() {
@@ -23,8 +23,8 @@ export function QuickVideo() {
     return () => window.removeEventListener("beforeunload", warn);
   }, [busy]);
 
-  function pick(list: FileList | null) {
-    const f = sortFiles([...(list ?? [])]);
+  function pick(list: File[]) {
+    const f = sortFiles(list);
     setFiles(f);
     setTitle(seriesTitle(f));
     setError("");
@@ -48,11 +48,8 @@ export function QuickVideo() {
 
   return (
     <form onSubmit={go} className="space-y-4">
-      <label className={`btn-ghost cursor-pointer ${busy ? "pointer-events-none opacity-50" : ""}`}>
-        {files.length ? `${files.length} ${files.length === 1 ? "vídeo escolhido" : "vídeos escolhidos"} · trocar` : "Escolher vídeos"}
-        <input type="file" accept="video/*" multiple className="sr-only" disabled={busy}
-          onChange={(e) => { pick(e.target.files); e.target.value = ""; }} />
-      </label>
+      <VideoDrop onFiles={pick} disabled={busy}
+        label={files.length ? `${files.length} ${files.length === 1 ? "vídeo escolhido" : "vídeos escolhidos"} · trocar` : "Escolher vídeos"} />
       {files.length > 0 && (
         <>
           <div>
