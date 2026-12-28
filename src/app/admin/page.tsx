@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Cover } from "@/components/BookCard";
 import { requireAdmin } from "@/lib/auth";
-import { listBooks } from "@/lib/catalog";
+import { listBooks, type Book } from "@/lib/catalog";
 import { formatDuration } from "@/lib/config";
 import { storageUsage } from "@/lib/storage";
 import { query } from "@/lib/db";
@@ -44,22 +44,12 @@ export default async function Admin() {
       {books.length === 0 ? (
         <p className="text-muted">Nenhum livro cadastrado. Comece por “Novo livro”.</p>
       ) : (
-        <ul className="card divide-y divide-line">
-          {books.map((b) => (
-            <li key={b.id}>
-              <Link href={`/admin/livros/${b.id}`} className="flex items-center gap-4 p-3 hover:bg-paper">
-                <div className="w-12 shrink-0"><Cover book={b} className="!rounded-lg !text-[8px] !p-1" /></div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold">{b.title}</p>
-                  <p className="truncate text-sm text-muted">{b.author} · {b.chapter_count} faixas · {formatDuration(b.total_seconds)}</p>
-                </div>
-                <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${b.published ? "bg-accent-soft text-accent" : "border border-line text-muted"}`}>
-                  {b.published ? "Publicado" : "Rascunho"}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <>
+          <BookList title="Audiolivros" books={books.filter((b) => b.kind !== "video")} unit={["faixa", "faixas"]} />
+          {books.some((b) => b.kind === "video") && (
+            <BookList title="Vídeos" books={books.filter((b) => b.kind === "video")} unit={["episódio", "episódios"]} />
+          )}
+        </>
       )}
 
       <div className="mt-8"><StorageCard usage={usage} /></div>
@@ -100,5 +90,29 @@ function StorageCard({ usage }: { usage: { bytes: number; files: number; audioBy
         {pct >= 90 ? " · Perto do limite: novos envios podem falhar." : pct >= 70 ? " · Atenção: mais de 70% usado." : ""}
       </p>
     </div>
+  );
+}
+
+function BookList({ title, books, unit }: { title: string; books: Book[]; unit: [string, string] }) {
+  return (
+    <section className="mt-6">
+      <h2 className="mb-2 text-lg font-semibold">{title} <span className="text-sm font-normal text-muted">{books.length}</span></h2>
+      <ul className="card divide-y divide-line">
+        {books.map((b) => (
+          <li key={b.id}>
+            <Link href={`/admin/livros/${b.id}`} className="flex items-center gap-4 p-3 hover:bg-paper">
+              <div className="w-12 shrink-0"><Cover book={b} className="!rounded-lg !text-[8px] !p-1" /></div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-semibold">{b.title}</p>
+                <p className="truncate text-sm text-muted">{b.author} · {b.chapter_count} {b.chapter_count === 1 ? unit[0] : unit[1]} · {formatDuration(b.total_seconds)}</p>
+              </div>
+              <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${b.published ? "bg-accent-soft text-accent" : "border border-line text-muted"}`}>
+                {b.published ? "Publicado" : "Rascunho"}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

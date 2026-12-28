@@ -283,3 +283,11 @@ create index if not exists hotmart_events_received_idx on hotmart_events (receiv
 
 -- ===== Video (Bunny Stream): faixa que e um video hospedado na Bunny, sem arquivo de audio =====
 alter table chapters add column if not exists video_id text;
+
+-- ===== Tipo do cadastro: livro (audio) ou video =====
+alter table books add column if not exists kind text not null default 'audio' check (kind in ('audio', 'video'));
+-- Cadastros que ja tem so episodios em video viram tipo video
+update books b set kind = 'video'
+ where b.kind = 'audio'
+   and exists (select 1 from chapters c where c.book_id = b.id and c.video_id is not null)
+   and not exists (select 1 from chapters c where c.book_id = b.id and c.video_id is null);

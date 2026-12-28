@@ -114,8 +114,8 @@ export async function createBook(_: BookFormState, form: FormData): Promise<Book
   const sale = readSale(form);
   if ("error" in sale) return { error: sale.error };
   const [row] = await query<{ id: string }>(
-    `insert into books (slug, title, author, narrator, description) values ($1, $2, $3, $4, $5) returning id`,
-    [await uniqueSlug(b.title), b.title, b.author, b.narrator, b.description],
+    `insert into books (slug, title, author, narrator, description, kind) values ($1, $2, $3, $4, $5, $6) returning id`,
+    [await uniqueSlug(b.title), b.title, b.author, b.narrator, b.description, form.get("kind") === "video" ? "video" : "audio"],
   );
   await saveTaxonomy(row.id, form);
   await saveSale(row.id, sale);

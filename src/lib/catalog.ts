@@ -2,6 +2,7 @@ import "server-only";
 import { query, queryOne } from "./db";
 
 export type Book = {
+  kind: "audio" | "video";
   id: string;
   slug: string;
   title: string;
@@ -53,7 +54,7 @@ export function coverUrl(b: { id: string; cover_key: string | null }) {
 
 // Consulta base de livros: duracao, faixas, serie e media de avaliacoes
 const BOOK_SELECT = `
-  select b.id, b.slug, b.title, b.author, b.narrator, b.description, b.cover_key, b.published, b.featured, b.access,
+  select b.id, b.kind, b.slug, b.title, b.author, b.narrator, b.description, b.cover_key, b.published, b.featured, b.access,
          b.author_sale, b.author_whatsapp, b.course_sale, b.store_sale, b.store_url,
          b.series_id, b.series_position, s.name as series_name, s.slug as series_slug,
          coalesce(c.total_seconds, 0)::int as total_seconds,

@@ -17,7 +17,7 @@ function titleFromFile(name: string) {
   return name.replace(/\.[^.]+$/, "").replace(/[_]+/g, " ").trim();
 }
 
-export function ChapterManager({ bookId, chapters, bunnyUpload = false }: { bookId: string; chapters: Ch[]; bunnyUpload?: boolean }) {
+export function ChapterManager({ bookId, chapters, bunnyUpload = false, kind = "audio" }: { bookId: string; chapters: Ch[]; bunnyUpload?: boolean; kind?: "audio" | "video" }) {
   const router = useRouter();
   const [jobs, setJobs] = useState<Job[]>([]);
   const [busy, setBusy] = useState(false);
@@ -114,6 +114,8 @@ export function ChapterManager({ bookId, chapters, bunnyUpload = false }: { book
         </ul>
       )}
 
+      {kind === "audio" ? (
+        <>
       <label className={`btn-ghost cursor-pointer ${busy ? "pointer-events-none opacity-50" : ""}`}>
         {busy ? "Enviando..." : "Adicionar arquivos de áudio"}
         <input type="file" accept="audio/*,.m4b" multiple className="sr-only" disabled={busy} onChange={(e) => { onFiles(e.target.files); e.target.value = ""; }} />
@@ -122,11 +124,13 @@ export function ChapterManager({ bookId, chapters, bunnyUpload = false }: { book
         MP3 ou M4A, até {MAX_UPLOAD_MB} MB por arquivo. Recomendado: MP3 mono de 64 kbps (cerca de 28 MB por hora).
         Selecione vários de uma vez: entram em ordem pelo nome do arquivo e o título vem do nome (dá para editar depois).
       </p>
-      <div className="space-y-3 border-t border-line pt-4">
-        <p className="text-sm font-semibold">Vídeos (Bunny Stream)</p>
+        </>
+      ) : (
+      <div className="space-y-3">
         <BunnyUploader bookId={bookId} configured={bunnyUpload} waiting={chapters.filter((c) => c.video && !c.duration).map((c) => c.id)} />
         <VideoForm bookId={bookId} onDone={() => router.refresh()} />
       </div>
+      )}
     </div>
   );
 }

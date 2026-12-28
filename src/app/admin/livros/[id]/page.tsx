@@ -35,7 +35,7 @@ export default async function EditBook({ params }: { params: Promise<{ id: strin
         </div>
       </div>
       {!book.published && chapters.length === 0 && (
-        <p className="text-sm text-muted">Envie ao menos uma faixa de áudio para poder publicar.</p>
+        <p className="text-sm text-muted">{book.kind === "video" ? "Envie ao menos um episódio para poder publicar." : "Envie ao menos uma faixa de áudio para poder publicar."}</p>
       )}
 
       <section className="card grid gap-6 p-6 sm:grid-cols-[160px_1fr]">
@@ -54,10 +54,11 @@ export default async function EditBook({ params }: { params: Promise<{ id: strin
       </section>
 
       <section className="card p-6">
-        <h2 className="mb-4 text-xl font-semibold">Faixas de áudio e vídeo</h2>
+        <h2 className="mb-4 text-xl font-semibold">{book.kind === "video" ? "Episódios" : "Faixas de áudio"}</h2>
         <ChapterManager
           bookId={id}
           chapters={chapters.map((c) => ({ id: c.id, title: c.title, duration: c.duration_seconds, video: c.video_id }))}
+          kind={book.kind}
           bunnyUpload={!!(await bunnyApiKey()) && !!(await bunnyConfig()).libraryId}
         />
       </section>

@@ -6,6 +6,7 @@ import type { BookFormState } from "./actions";
 import { COUNTRIES, splitStored, type CountryId } from "@/lib/phone";
 
 type Book = {
+  kind?: "audio" | "video";
   title: string;
   author: string;
   narrator: string | null;
@@ -23,7 +24,8 @@ type Book = {
 
 type Option = { id: string; name: string };
 
-export function BookForm({ action, book, submitLabel, categories, series, selectedCategories = [] }: {
+export function BookForm({ action, book, submitLabel, categories, series, selectedCategories = [], kind = book?.kind ?? "audio" }: {
+  kind?: "audio" | "video";
   action: (s: BookFormState, f: FormData) => Promise<BookFormState>;
   book?: Book;
   submitLabel: string;
@@ -49,19 +51,22 @@ export function BookForm({ action, book, submitLabel, categories, series, select
         startTransition(() => formAction(data));
       }}
     >
+      <input type="hidden" name="kind" value={kind} />
       <div>
         <label className="label" htmlFor="title">Título</label>
         <input className="input" id="title" name="title" defaultValue={book?.title} required />
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label className="label" htmlFor="author">Autor</label>
+          <label className="label" htmlFor="author">{kind === "video" ? "Autor ou produtora" : "Autor"}</label>
           <input className="input" id="author" name="author" defaultValue={book?.author} required />
         </div>
-        <div>
-          <label className="label" htmlFor="narrator">Narração</label>
-          <input className="input" id="narrator" name="narrator" defaultValue={book?.narrator ?? ""} />
-        </div>
+        {kind === "audio" && (
+          <div>
+            <label className="label" htmlFor="narrator">Narração</label>
+            <input className="input" id="narrator" name="narrator" defaultValue={book?.narrator ?? ""} />
+          </div>
+        )}
       </div>
       <div>
         <label className="label" htmlFor="description">Sinopse</label>

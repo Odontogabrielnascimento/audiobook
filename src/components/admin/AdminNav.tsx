@@ -34,6 +34,10 @@ export function AdminNav() {
           className={`btn-primary ml-auto shrink-0 !px-4 !py-2 ${path === "/admin/livros/novo" ? "ring-2 ring-accent ring-offset-2 ring-offset-paper" : ""}`}>
           Novo livro
         </Link>
+        <Link href="/admin/videos/novo"
+          className={`btn-primary shrink-0 !px-4 !py-2 ${path === "/admin/videos/novo" ? "ring-2 ring-accent ring-offset-2 ring-offset-paper" : ""}`}>
+          Novo vídeo
+        </Link>
       </nav>
     </div>
   );
