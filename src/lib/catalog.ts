@@ -267,3 +267,9 @@ export function slugify(text: string) {
     .replace(/^-+|-+$/g, "")
     .slice(0, 80) || "item";
 }
+
+// "Todos": o catalogo publicado inteiro, em ordem alfabetica (pagina /categoria/todos, automatica)
+export const ALL_SLUG = "todos";
+export function allBooksAlphabetical() {
+  return query<Book>(`${BOOK_SELECT} where b.published order by ${norm("b.title")}, b.title`);
+}
