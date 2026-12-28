@@ -59,7 +59,8 @@ export function BookForm({ action, book, submitLabel, categories, series, select
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className="label" htmlFor="author">{kind === "video" ? "Autor ou produtora" : "Autor"}</label>
-          <input className="input" id="author" name="author" defaultValue={book?.author} required />
+          <input className="input" id="author" name="author" defaultValue={book?.author} required={kind === "audio"}
+            placeholder={kind === "video" ? "Pode preencher depois, antes de publicar" : undefined} />
         </div>
         {kind === "audio" && (
           <div>

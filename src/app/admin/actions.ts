@@ -110,7 +110,8 @@ async function saveTaxonomy(bookId: string, form: FormData) {
 export async function createBook(_: BookFormState, form: FormData): Promise<BookFormState> {
   await requireAdmin();
   const b = readBook(form);
-  if (!b.title || !b.author) return { error: "Título e autor são obrigatórios." };
+  const isVideo = form.get("kind") === "video";
+  if (!b.title || (!b.author && !isVideo)) return { error: isVideo ? "O título é obrigatório." : "Título e autor são obrigatórios." };
   const sale = readSale(form);
   if ("error" in sale) return { error: sale.error };
   const [row] = await query<{ id: string }>(
@@ -125,7 +126,8 @@ export async function createBook(_: BookFormState, form: FormData): Promise<Book
 export async function updateBook(bookId: string, _: BookFormState, form: FormData): Promise<BookFormState> {
   await requireAdmin();
   const b = readBook(form);
-  if (!b.title || !b.author) return { error: "Título e autor são obrigatórios." };
+  const isVideo = form.get("kind") === "video";
+  if (!b.title || (!b.author && !isVideo)) return { error: isVideo ? "O título é obrigatório." : "Título e autor são obrigatórios." };
   const sale = readSale(form);
   if ("error" in sale) return { error: sale.error };
   await query(
@@ -149,7 +151,8 @@ export async function setCover(bookId: string, key: string) {
 
 export async function togglePublished(bookId: string) {
   await requireAdmin();
-  await query("update books set published = not published where id = $1", [bookId]);
+  // Nao publica sem autor ou produtora (o cadastro rapido de video deixa em branco)
+  await query("update books set published = not published where id = $1 and (published or author <> '')", [bookId]);
   revalidatePath(`/admin/livros/${bookId}`);
   revalidatePath("/admin");
 }
@@ -535,4 +538,17 @@ export async function refreshVideoDurations(bookId: string) {
   }
   if (changed) { revalidatePath(`/admin/livros/${bookId}`); revalidatePath("/admin"); }
   return { pending: out, changed };
+}
+
+// Cadastro rapido de video: so o titulo; o resto se completa antes de publicar
+export async function createVideoQuick(title: string) {
+  await requireAdmin();
+  const t = title.trim().slice(0, 200);
+  if (!t) return { error: "Dê um título para a série." };
+  const [row] = await query<{ id: string }>(
+    `insert into books (slug, title, author, description, kind) values ($1, $2, '', '', 'video') returning id`,
+    [await uniqueSlug(t), t],
+  );
+  revalidatePath("/admin");
+  return { id: row.id };
 }

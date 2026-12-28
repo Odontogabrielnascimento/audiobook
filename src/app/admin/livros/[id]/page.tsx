@@ -28,12 +28,15 @@ export default async function EditBook({ params }: { params: Promise<{ id: strin
         <div className="flex flex-wrap gap-2">
           <Link href={`/livro/${book.slug}`} className="btn-ghost">Ver página</Link>
           <form action={togglePublished.bind(null, id)}>
-            <button className="btn-primary" disabled={!book.published && chapters.length === 0}>
+            <button className="btn-primary" disabled={!book.published && (chapters.length === 0 || !book.author)}>
               {book.published ? "Despublicar" : "Publicar"}
             </button>
           </form>
         </div>
       </div>
+      {!book.published && chapters.length > 0 && !book.author && (
+        <p className="text-sm text-muted">Preencha o autor ou produtora para poder publicar.</p>
+      )}
       {!book.published && chapters.length === 0 && (
         <p className="text-sm text-muted">{book.kind === "video" ? "Envie ao menos um episódio para poder publicar." : "Envie ao menos uma faixa de áudio para poder publicar."}</p>
       )}
