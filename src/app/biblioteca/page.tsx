@@ -41,7 +41,7 @@ export default async function Biblioteca({ searchParams }: { searchParams: Promi
     featuredBooks(look ? 30 : 6),
     listBooks({ limit: look ? 80 : 12 }),
     popularBooks(look ? 40 : 12),
-    listCategories({ onlyWithBooks: true }),
+    listCategories({ onlyWithBooks: true, kind: look && sp.tipo === "video" ? "video" : "audio" }),
     user ? hasAccess(user) : Promise.resolve(false),
     user ? continueListening(user.id, 30) : Promise.resolve([]),
     user ? shelfBooks(user.id, "want") : Promise.resolve([]),
@@ -113,7 +113,7 @@ export default async function Biblioteca({ searchParams }: { searchParams: Promi
       <div className="container-page mb-10 mt-2 space-y-4">
         {user && <p className="text-sm text-muted">{greeting()}, {user.name.split(" ")[0]}.</p>}
         <SearchBox />
-        {showAudio && <CategoryChips categories={categories} />}
+        <CategoryChips categories={categories} all={showAudio} />
       </div>
 
       {!access && (await getAnnualOffer()).active && (
@@ -147,7 +147,7 @@ export default async function Biblioteca({ searchParams }: { searchParams: Promi
       {showAudio && <div className="container-page mb-12"><MissionCard /></div>}
       {showAudio && !showTop && <Shelf title="Mais ouvidos" eyebrow="Em alta" books={popular} />}
       {byCategory.map(({ c, books }) => (
-        <Shelf key={c.id} title={c.name} href={kind === "video" ? undefined : `/categoria/${c.slug}`} books={books} />
+        <Shelf key={c.id} title={c.name} href={`/categoria/${c.slug}`} books={books} subtitle={kind === "video" ? videoInfo : undefined} />
       ))}
     </div>
   );

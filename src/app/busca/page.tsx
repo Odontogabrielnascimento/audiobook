@@ -9,7 +9,7 @@ export default async function Busca({ searchParams }: { searchParams: Promise<{ 
   const q = ((await searchParams).q ?? "").slice(0, 100).trim();
   const [results, categories] = await Promise.all([
     q.length >= 2 ? searchBooks(q) : Promise.resolve([]),
-    listCategories({ onlyWithBooks: true }),
+    listCategories({ onlyWithBooks: true, kind: "audio" }),
   ]);
 
   return (

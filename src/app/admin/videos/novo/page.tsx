@@ -9,7 +9,7 @@ export const metadata = { title: "Novo vídeo" };
 
 export default async function NewVideo() {
   await requireAdmin();
-  const [categories, series, apiKey, { libraryId }] = await Promise.all([listCategories(), listSeries(), bunnyApiKey(), bunnyConfig()]);
+  const [categories, series, apiKey, { libraryId }] = await Promise.all([listCategories({ kind: "video" }), listSeries(), bunnyApiKey(), bunnyConfig()]);
   const quick = !!apiKey && !!libraryId;
   return (
     <div className="container-page max-w-2xl py-8">

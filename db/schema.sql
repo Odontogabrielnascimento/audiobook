@@ -294,3 +294,9 @@ update books b set kind = 'video'
 
 -- ===== Ordem manual dos livros dentro de cada categoria (vazia = mais recente primeiro) =====
 alter table book_categories add column if not exists position integer;
+
+-- Categorias separadas: de audiolivros ou de videos
+alter table categories add column if not exists kind text not null default 'audio';
+do $$ begin
+  alter table categories add constraint categories_kind_chk check (kind in ('audio', 'video'));
+exception when duplicate_object then null; end $$;

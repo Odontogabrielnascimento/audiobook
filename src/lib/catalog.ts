@@ -45,7 +45,7 @@ export function isChapterFree(access: BookAccess, index: number) {
   return access === "free" || (access === "sample" && index === 0);
 }
 
-export type Category = { id: string; slug: string; name: string; position: number; book_count: number };
+export type Category = { id: string; slug: string; name: string; position: number; book_count: number; kind: "audio" | "video" };
 export type Series = { id: string; slug: string; name: string };
 
 export function coverUrl(b: { id: string; cover_key: string | null }) {
@@ -197,13 +197,16 @@ export function continueListening(userId: string, limit = 12) {
 
 // ---- Categorias ----
 
-export function listCategories({ onlyWithBooks = false } = {}) {
+// kind: so as categorias de audiolivros ou so as de videos; a contagem considera so livros do mesmo tipo
+export function listCategories({ onlyWithBooks = false, kind }: { onlyWithBooks?: boolean; kind?: "audio" | "video" } = {}) {
   return query<Category>(
-    `select c.id, c.slug, c.name, c.position,
+    `select c.id, c.slug, c.name, c.position, c.kind,
             (select count(*) from book_categories bc join books b on b.id = bc.book_id
-              where bc.category_id = c.id and b.published)::int as book_count
+              where bc.category_id = c.id and b.published and b.kind = c.kind)::int as book_count
        from categories c
+      where $1::text is null or c.kind = $1
       order by c.position, c.name`,
+    [kind ?? null],
   ).then((rows) => (onlyWithBooks ? rows.filter((c) => c.book_count > 0) : rows));
 }
 

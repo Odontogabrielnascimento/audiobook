@@ -21,7 +21,7 @@ export default async function EditBook({ params }: { params: Promise<{ id: strin
   const book = await getBookById(id);
   if (!book) notFound();
   const [chapters, categories, series, bookCategories] = await Promise.all([
-    listChapters(id), listCategories(), listSeries(), categoriesOfBook(id),
+    listChapters(id), listCategories({ kind: book.kind === "video" ? "video" : "audio" }), listSeries(), categoriesOfBook(id),
   ]);
 
   const cdn = book.kind === "video" ? await bunnyCdnHost() : null;

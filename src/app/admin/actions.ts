@@ -242,11 +242,12 @@ export async function deleteChapter(chapterId: string) {
 export async function createCategory(form: FormData) {
   await requireAdmin();
   const name = String(form.get("name") || "").trim().slice(0, 60);
+  const kind = form.get("kind") === "video" ? "video" : "audio";
   if (!name) return;
   await query(
-    `insert into categories (slug, name, position)
-     values ($1, $2, coalesce((select max(position) + 1 from categories), 1))`,
-    [await uniqueSlug(name, undefined, "categories"), name],
+    `insert into categories (slug, name, position, kind)
+     values ($1, $2, coalesce((select max(position) + 1 from categories), 1), $3)`,
+    [await uniqueSlug(name, undefined, "categories"), name, kind],
   );
   revalidatePath("/admin/categorias");
 }
@@ -261,7 +262,9 @@ export async function renameCategory(id: string, name: string) {
 
 export async function moveCategory(id: string, direction: -1 | 1) {
   await requireAdmin();
-  const list = await query<{ id: string }>("select id from categories order by position, name");
+  // Ordena so entre as categorias do mesmo tipo (audiolivros ou videos)
+  const list = await query<{ id: string }>(
+    "select id from categories where kind = (select kind from categories where id = $1) order by position, name", [id]);
   const i = list.findIndex((c) => c.id === id);
   const j = i + direction;
   if (i < 0 || j < 0 || j >= list.length) return;
