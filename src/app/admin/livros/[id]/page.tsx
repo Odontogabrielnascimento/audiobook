@@ -9,6 +9,7 @@ import { BookForm } from "../../BookForm";
 import { ChapterManager } from "./ChapterManager";
 import { bunnyApiKey, bunnyCdnHost, bunnyConfig } from "@/lib/video";
 import { CoverFromEpisode } from "./CoverFromEpisode";
+import { query } from "@/lib/db";
 import { CoverUploader } from "./CoverUploader";
 
 export const metadata = { title: "Editar livro" };
@@ -24,6 +25,9 @@ export default async function EditBook({ params }: { params: Promise<{ id: strin
   ]);
 
   const cdn = book.kind === "video" ? await bunnyCdnHost() : null;
+  const targets = book.kind === "video"
+    ? await query<{ id: string; title: string }>("select id, title from books where kind = 'video' and id <> $1 order by title", [id])
+    : [];
   return (
     <div className="container-page max-w-3xl space-y-6 py-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -66,6 +70,7 @@ export default async function EditBook({ params }: { params: Promise<{ id: strin
           chapters={chapters.map((c) => ({ id: c.id, title: c.title, duration: c.duration_seconds, video: c.video_id }))}
           kind={book.kind}
           cdn={cdn}
+          targets={targets}
           bunnyUpload={!!(await bunnyApiKey()) && !!(await bunnyConfig()).libraryId}
         />
       </section>

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { fmt } from "@/components/player/PlayerBar";
-import { addChapter, addVideoChapter, deleteChapter, fixChapterDuration, moveChapter, renameChapter } from "../../actions";
+import { addChapter, addVideoChapter, deleteChapter, fixChapterDuration, moveChapter, moveChapterToBook, renameChapter } from "../../actions";
 import { BunnyUploader } from "./BunnyUploader";
 import { MAX_UPLOAD_MB, audioDuration, probeDuration, sizeMB, tooBigMessage, uploadFile } from "../../upload";
 
@@ -17,7 +17,7 @@ function titleFromFile(name: string) {
   return name.replace(/\.[^.]+$/, "").replace(/[_]+/g, " ").trim();
 }
 
-export function ChapterManager({ bookId, chapters, bunnyUpload = false, kind = "audio", cdn = null }: { bookId: string; chapters: Ch[]; bunnyUpload?: boolean; kind?: "audio" | "video"; cdn?: string | null }) {
+export function ChapterManager({ bookId, chapters, bunnyUpload = false, kind = "audio", cdn = null, targets = [] }: { bookId: string; chapters: Ch[]; bunnyUpload?: boolean; kind?: "audio" | "video"; cdn?: string | null; targets?: { id: string; title: string }[] }) {
   const router = useRouter();
   const [jobs, setJobs] = useState<Job[]>([]);
   const [busy, setBusy] = useState(false);
@@ -100,6 +100,20 @@ export function ChapterManager({ bookId, chapters, bunnyUpload = false, kind = "
               <span className={`hidden text-sm tabular-nums sm:inline ${c.duration ? "text-muted" : "text-warn"}`}>{c.duration ? fmt(c.duration) : c.video ? "convertendo…" : fixing ? "medindo…" : "sem duração"}</span>
               <button className="rounded p-1.5 hover:bg-paper disabled:opacity-30" disabled={i === 0} onClick={() => act(() => moveChapter(c.id, -1))} aria-label="Subir">↑</button>
               <button className="rounded p-1.5 hover:bg-paper disabled:opacity-30" disabled={i === chapters.length - 1} onClick={() => act(() => moveChapter(c.id, 1))} aria-label="Descer">↓</button>
+              {c.video && targets.length > 0 && (
+                <select aria-label="Mover para outra série" title="Mover para outra série ou temporada" value=""
+                  className="w-8 cursor-pointer appearance-none rounded bg-transparent p-1.5 text-center hover:bg-paper"
+                  onChange={(e) => {
+                    const t = targets.find((x) => x.id === e.target.value);
+                    if (t && confirm(`Mover "${c.title}" para "${t.title}"?`)) act(async () => {
+                      const r = await moveChapterToBook(c.id, t.id);
+                      if (r?.error) alert(r.error);
+                    });
+                  }}>
+                  <option value="" disabled>⇄</option>
+                  {targets.map((t) => <option key={t.id} value={t.id}>Mover para: {t.title}</option>)}
+                </select>
+              )}
               <button
                 className="rounded p-1.5 text-danger hover:bg-paper"
                 onClick={() => confirm(`Excluir "${c.title}"?`) && act(() => deleteChapter(c.id))}

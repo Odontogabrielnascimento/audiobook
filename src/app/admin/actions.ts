@@ -616,3 +616,33 @@ export async function coverFromFirstEpisode(bookId: string) {
   await setCover(bookId, key);
   return { ok: true };
 }
+
+// Move um episodio para outra serie/temporada (vai para o fim da lista de la)
+export async function moveChapterToBook(chapterId: string, targetBookId: string) {
+  await requireAdmin();
+  if (!UUID.test(chapterId) || !UUID.test(targetBookId)) return { error: "Destino inválido." };
+  const ch = await queryOne<{ book_id: string }>("select book_id from chapters where id = $1", [chapterId]);
+  if (!ch) return { error: "Episódio não encontrado." };
+  if (ch.book_id === targetBookId) return { error: "Já está nesta série." };
+  const target = await queryOne<{ id: string }>("select id from books where id = $1", [targetBookId]);
+  if (!target) return { error: "Destino não encontrado." };
+  const client = await pool.connect();
+  try {
+    await client.query("begin");
+    await client.query(
+      `update chapters set book_id = $2, position = coalesce((select max(position) + 1 from chapters where book_id = $2), 1) where id = $1`,
+      [chapterId, targetBookId]);
+    // "Continuar" apontando para este episodio na serie antiga deixaria de fazer sentido
+    await client.query("delete from progress where chapter_id = $1 and book_id <> $2", [chapterId, targetBookId]);
+    // Renumera a serie de origem sem buracos
+    await client.query(
+      `update chapters c set position = r.n from (select id, row_number() over (order by position, created_at) as n from chapters where book_id = $1) r
+        where c.id = r.id`, [ch.book_id]);
+    await client.query("commit");
+  } catch (e) {
+    await client.query("rollback");
+    throw e;
+  }
+  revalidatePath(`/admin/livros/${ch.book_id}`); revalidatePath(`/admin/livros/${targetBookId}`); revalidatePath("/admin");
+  return { ok: true };
+}
