@@ -449,3 +449,29 @@ export async function saveBunny(_: { ok?: string; error?: string } | null, form:
   revalidatePath("/admin/video");
   return { ok: "Salvo." };
 }
+
+// Diagnostico: o servidor pede o player assinado a Bunny (como o navegador do assinante faria) e diz o que ela respondeu
+export async function testBunnyVideo(video: string) {
+  await requireAdmin();
+  const { VIDEO_ID_RE, bunnyConfig, embedUrl } = await import("@/lib/video");
+  const id = video.match(VIDEO_ID_RE)?.[0]?.toLowerCase();
+  if (!id) return { msg: "Cole o Video ID (código comprido com tracinhos) ou o link do vídeo." };
+  const { libraryId, tokenKey } = await bunnyConfig();
+  if (!libraryId || !tokenKey) return { msg: "Falta o Library ID ou a chave do token." };
+  const url = (await embedUrl(id, 300))!;
+  const get = async (referer: string | null) => {
+    try {
+      const r = await fetch(url, { headers: referer ? { Referer: referer } : {}, redirect: "manual", cache: "no-store" });
+      return r.status;
+    } catch { return 0; }
+  };
+  const [withSite, noReferer] = await Promise.all([get("https://www.sarcaplay.com.br/"), get(null)]);
+  const keyShape = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tokenKey) ? "formato de código com tracinhos" : `${tokenKey.length} caracteres`;
+  let msg: string;
+  if (withSite === 200) msg = "Funcionou: a Bunny aceitou o token. Se o episódio não abre, recarregue a página dele.";
+  else if (withSite === 403 && noReferer === 403) msg = "A Bunny recusou o token (403). A chave salva não é a da biblioteca: copie de novo em Stream › Sarça Play › Security › cartão “Token authentication key” e cole aqui acima.";
+  else if (withSite === 403) msg = "Recusado só vindo do site (403): confira em Security › Allowed domains se estão sarcaplay.com.br e www.sarcaplay.com.br, sem espaço nem https://.";
+  else if (withSite === 404) msg = "A Bunny não achou esse vídeo nessa biblioteca (404): confira o Video ID e o Library ID.";
+  else msg = `A Bunny respondeu ${withSite || "sem resposta"}.`;
+  return { msg: `${msg} [site: ${withSite || "—"} · sem site: ${noReferer || "—"} · chave: ${keyShape}]` };
+}

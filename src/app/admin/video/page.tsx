@@ -1,7 +1,7 @@
 import { SubTabs } from "@/components/admin/SubTabs";
 import { requireAdmin } from "@/lib/auth";
 import { bunnyConfig } from "@/lib/video";
-import { VideoSettings } from "./VideoSettings";
+import { VideoSettings, VideoTest } from "./VideoSettings";
 
 export const metadata = { title: "Vídeo" };
 export const dynamic = "force-dynamic";
@@ -23,6 +23,7 @@ export default async function Video() {
         {!libraryId ? "Falta o Library ID." : !tokenKey ? "Falta a chave do token: sem ela, os vídeos não tocam (a biblioteca exige token)." : "Configurado."}
       </p>
       <VideoSettings library={libraryId ?? ""} hasKey={!!tokenKey} />
+      <VideoTest />
       <section className="card space-y-2 p-5 text-sm">
         <h2 className="text-lg font-semibold">Na Bunny, deixe assim</h2>
         <ul className="list-disc space-y-1 pl-5">
