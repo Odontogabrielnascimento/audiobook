@@ -41,16 +41,13 @@ export default async function Admin() {
           Abra o livro e a duração é medida e corrigida sozinha.
         </p>
       )}
-      {books.length === 0 ? (
-        <p className="text-muted">Nenhum livro cadastrado. Comece por “Novo livro”.</p>
-      ) : (
-        <>
-          <BookList title="Audiolivros" books={books.filter((b) => b.kind !== "video")} unit={["faixa", "faixas"]} />
-          {books.some((b) => b.kind === "video") && (
-            <BookList title="Vídeos" books={books.filter((b) => b.kind === "video")} unit={["episódio", "episódios"]} />
-          )}
-        </>
-      )}
+      {/* Audiolivros e videos lado a lado (no celular, um embaixo do outro) */}
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <BookList title="Audiolivros" books={books.filter((b) => b.kind !== "video")} unit={["faixa", "faixas"]}
+          empty="Nenhum audiolivro. Comece por “Novo livro”." />
+        <BookList title="Vídeos" books={books.filter((b) => b.kind === "video")} unit={["episódio", "episódios"]}
+          empty="Nenhum vídeo. Comece por “Novo vídeo”." />
+      </div>
 
       <div className="mt-8"><StorageCard usage={usage} /></div>
     </div>
@@ -93,10 +90,11 @@ function StorageCard({ usage }: { usage: { bytes: number; files: number; audioBy
   );
 }
 
-function BookList({ title, books, unit }: { title: string; books: Book[]; unit: [string, string] }) {
+function BookList({ title, books, unit, empty }: { title: string; books: Book[]; unit: [string, string]; empty: string }) {
   return (
-    <section className="mt-6">
+    <section className="mt-2 min-w-0">
       <h2 className="mb-2 text-lg font-semibold">{title} <span className="text-sm font-normal text-muted">{books.length}</span></h2>
+      {books.length === 0 ? <p className="card p-4 text-sm text-muted">{empty}</p> : (
       <ul className="card divide-y divide-line">
         {books.map((b) => (
           <li key={b.id}>
@@ -113,6 +111,7 @@ function BookList({ title, books, unit }: { title: string; books: Book[]; unit: 
           </li>
         ))}
       </ul>
+      )}
     </section>
   );
 }
