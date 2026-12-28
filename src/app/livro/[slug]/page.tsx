@@ -76,7 +76,7 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
               {book.narrator && <> · Narração: {book.narrator}</>}
             </p>
             <div className="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-muted">
-              <span>{book.chapter_count} {book.chapter_count === 1 ? "faixa" : "faixas"} · {formatDuration(book.total_seconds)}</span>
+              <span>{book.chapter_count} {book.kind === "video" ? (book.chapter_count === 1 ? "episódio" : "episódios") : book.chapter_count === 1 ? "faixa" : "faixas"} · {formatDuration(book.total_seconds)}</span>
               <Stars value={book.rating_avg} count={book.rating_count} />
             </div>
             {categories.length > 0 && (
@@ -89,7 +89,7 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
               </div>
             )}
             <div className="mt-5">
-              <BookActions bookId={book.id} loggedIn={!!user} canRate={access} shelf={shelf} myRating={myRating} />
+              <BookActions bookId={book.id} loggedIn={!!user} canRate={access} shelf={shelf} myRating={myRating} video={book.kind === "video"} />
             </div>
             <BuyButtons
               bookId={book.id}
@@ -111,6 +111,7 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
           loggedIn={!!user}
           subscribed={access}
           progress={progress ? { chapterId: progress.chapter_id, position: progress.position_seconds } : null}
+          video={book.kind === "video"}
         />
       </div>
 

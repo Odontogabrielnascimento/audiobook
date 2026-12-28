@@ -21,7 +21,9 @@ const Lock = () => (
   </svg>
 );
 
-export function ChapterList({ book, chapters, access, loggedIn, subscribed, progress }: Props) {
+export function ChapterList({ book, chapters, access, loggedIn, subscribed, progress, video = false }: Props & { video?: boolean }) {
+  // Serie de video: fala em "assistir" e "episodios"; audiolivro continua com "ouvir" e "faixas"
+  const verb = video ? "assistir" : "ouvir";
   const p = usePlayer();
   const isFree = (i: number) => access === "free" || (access === "sample" && i === 0);
   const unlocked = (i: number) => subscribed || (loggedIn && isFree(i));
@@ -44,16 +46,19 @@ export function ChapterList({ book, chapters, access, loggedIn, subscribed, prog
   else if (!loggedIn) {
     cta = (
       <Link href={signupHref} className="btn-primary">
-        {access === "free" ? "Criar conta grátis e ouvir" : access === "sample" ? "Criar conta grátis e ouvir a amostra" : "Criar conta para ouvir"}
+        {access === "free" ? `Criar conta grátis e ${verb}` : access === "sample" ? `Criar conta grátis e ${verb} a amostra` : `Criar conta para ${verb}`}
       </Link>
     );
   } else if (unlockedAll.length === 0) {
-    cta = <Link href="/assinar" className="btn-primary">Assinar para ouvir</Link>;
+    cta = <Link href="/assinar" className="btn-primary">Assinar para {verb}</Link>;
   } else if (progress && unlockedAll.find((c) => c.id === progress.chapterId)?.video) {
     const v = unlockedAll.find((c) => c.id === progress.chapterId)!;
     cta = (
       <Link href={`/assistir/${v.id}`} className="btn-primary">
-        {progress.position > 5 ? `Continuar · ${v.title} (${fmt(progress.position)})` : `Assistir · ${v.title}`}
+        {/* Numero do episodio em vez do titulo inteiro, que deixava o botao comprido */}
+        {progress.position > 5
+          ? `Continuar · Episódio ${chapters.findIndex((c) => c.id === v.id) + 1} (${fmt(progress.position)})`
+          : `Assistir · Episódio ${chapters.findIndex((c) => c.id === v.id) + 1}`}
       </Link>
     );
   } else if (playable.length === 0 && firstVideo) {
@@ -77,20 +82,20 @@ export function ChapterList({ book, chapters, access, loggedIn, subscribed, prog
       <div className="mb-8 flex flex-wrap items-center gap-3">
         <div className="[&>*]:!px-7 [&>*]:!py-3.5 [&>*]:!text-base">{cta}</div>
         {loggedIn && partial && unlockedAll.length > 0 && (
-          <Link href="/assinar" className="btn-ghost !px-6 !py-3.5">Assinar para ouvir completo</Link>
+          <Link href="/assinar" className="btn-ghost !px-6 !py-3.5">Assinar para {verb} completo</Link>
         )}
       </div>
       {!subscribed && access !== "subscribers" && (
         <p className="-mt-4 mb-8 text-sm text-muted">
           {access === "free"
-            ? "Este livro é gratuito: basta ter uma conta."
-            : "A primeira faixa é gratuita. As demais são exclusivas para assinantes."}
+            ? video ? "Esta série é gratuita: basta ter uma conta." : "Este livro é gratuito: basta ter uma conta."
+            : video ? "O primeiro episódio é gratuito. Os demais são exclusivos para assinantes." : "A primeira faixa é gratuita. As demais são exclusivas para assinantes."}
         </p>
       )}
 
-      <h2 className="mb-4 text-2xl font-semibold">Faixas</h2>
+      <h2 className="mb-4 text-2xl font-semibold">{video ? "Episódios" : "Faixas"}</h2>
       {chapters.length === 0 ? (
-        <p className="text-muted">Nenhuma faixa enviada ainda.</p>
+        <p className="text-muted">{video ? "Nenhum episódio enviado ainda." : "Nenhuma faixa enviada ainda."}</p>
       ) : (
         <ol className="card divide-y divide-line overflow-hidden">
           {chapters.map((c, i) => {

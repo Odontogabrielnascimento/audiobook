@@ -12,7 +12,7 @@ type Props = {
   myRating: number | null;
 };
 
-export function BookActions({ bookId, loggedIn, canRate, shelf, myRating }: Props) {
+export function BookActions({ bookId, loggedIn, canRate, shelf, myRating, video = false }: Props & { video?: boolean }) {
   const [pending, start] = useTransition();
   const [status, setStatus] = useOptimistic(shelf);
   const [rating, setRating] = useOptimistic(myRating);
@@ -49,7 +49,7 @@ export function BookActions({ bookId, loggedIn, canRate, shelf, myRating }: Prop
           aria-pressed={status === "want"}
           className={status === "want" ? "btn !bg-accent-soft !text-accent border border-accent" : "btn-ghost"}
         >
-          {status === "want" ? "✓ Na lista" : "+ Quero ouvir"}
+          {status === "want" ? "✓ Na lista" : video ? "+ Quero assistir" : "+ Quero ouvir"}
         </button>
         <button
           onClick={() => toggle("finished")}
