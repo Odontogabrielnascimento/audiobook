@@ -133,7 +133,7 @@ export function booksInCategory(categoryId: string, limit = 500) {
   return query<Book>(
     `${BOOK_SELECT}
       join book_categories bc on bc.book_id = b.id and bc.category_id = $1
-     where b.published order by b.created_at desc limit $2`,
+     where b.published order by bc.position nulls first, b.created_at desc limit $2`,
     [categoryId, limit],
   );
 }

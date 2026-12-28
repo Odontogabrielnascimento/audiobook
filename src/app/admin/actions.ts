@@ -552,3 +552,36 @@ export async function createVideoQuick(title: string) {
   revalidatePath("/admin");
   return { id: row.id };
 }
+
+// ===== Ordem dos livros dentro de uma categoria =====
+export async function categoryBooksAdmin(categoryId: string) {
+  await requireAdmin();
+  return query<{ id: string; title: string; author: string; published: boolean; kind: string }>(
+    `select b.id, b.title, b.author, b.published, b.kind from book_categories bc join books b on b.id = bc.book_id
+      where bc.category_id = $1 order by bc.position nulls first, b.created_at desc`, [categoryId]);
+}
+
+export async function moveBookInCategory(categoryId: string, bookId: string, direction: -1 | 1) {
+  await requireAdmin();
+  if (!UUID.test(categoryId) || !UUID.test(bookId)) return;
+  const list = await categoryBooksAdmin(categoryId);
+  const i = list.findIndex((b) => b.id === bookId);
+  const j = i + direction;
+  if (i < 0 || j < 0 || j >= list.length) return;
+  [list[i], list[j]] = [list[j], list[i]];
+  await query(
+    `update book_categories bc set position = v.pos from unnest($2::uuid[]) with ordinality as v(id, pos)
+      where bc.category_id = $1 and bc.book_id = v.id`,
+    [categoryId, list.map((b) => b.id)],
+  );
+  revalidatePath(`/admin/categorias/${categoryId}`);
+  revalidatePath("/", "layout");
+}
+
+export async function resetCategoryOrder(categoryId: string) {
+  await requireAdmin();
+  if (!UUID.test(categoryId)) return;
+  await query("update book_categories set position = null where category_id = $1", [categoryId]);
+  revalidatePath(`/admin/categorias/${categoryId}`);
+  revalidatePath("/", "layout");
+}

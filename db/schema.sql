@@ -291,3 +291,6 @@ update books b set kind = 'video'
  where b.kind = 'audio'
    and exists (select 1 from chapters c where c.book_id = b.id and c.video_id is not null)
    and not exists (select 1 from chapters c where c.book_id = b.id and c.video_id is null);
+
+-- ===== Ordem manual dos livros dentro de cada categoria (vazia = mais recente primeiro) =====
+alter table book_categories add column if not exists position integer;
