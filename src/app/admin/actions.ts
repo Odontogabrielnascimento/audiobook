@@ -646,3 +646,10 @@ export async function moveChapterToBook(chapterId: string, targetBookId: string)
   revalidatePath(`/admin/livros/${ch.book_id}`); revalidatePath(`/admin/livros/${targetBookId}`); revalidatePath("/admin");
   return { ok: true };
 }
+
+// Liga/desliga a estetica nova para todos (desligada, so administradores veem)
+export async function setNewLook(on: boolean) {
+  await requireAdmin();
+  await setSetting("estetica_nova", on ? "on" : null);
+  revalidatePath("/", "layout");
+}

@@ -8,7 +8,11 @@ type Access = "subscribers" | "sample" | "free";
 
 type Props = {
   book: PlayerBook;
-  chapters: (PlayerChapter & { video?: boolean })[];
+  chapters: (PlayerChapter & { video?: boolean; videoId?: string | null })[];
+  // Estetica nova: episodios em grade, com miniatura da Bunny (host da CDN)
+  grid?: boolean;
+  thumbHost?: string | null;
+  seasons?: { slug: string; label: string; current: boolean }[];
   access: Access;
   loggedIn: boolean;
   subscribed: boolean;
@@ -21,7 +25,7 @@ const Lock = () => (
   </svg>
 );
 
-export function ChapterList({ book, chapters, access, loggedIn, subscribed, progress, video = false }: Props & { video?: boolean }) {
+export function ChapterList({ book, chapters, access, loggedIn, subscribed, progress, video = false, grid = false, thumbHost = null, seasons }: Props & { video?: boolean }) {
   // Serie de video: fala em "assistir" e "episodios"; audiolivro continua com "ouvir" e "faixas"
   const verb = video ? "assistir" : "ouvir";
   const p = usePlayer();
@@ -93,8 +97,22 @@ export function ChapterList({ book, chapters, access, loggedIn, subscribed, prog
         </p>
       )}
 
+      {seasons && (
+        <nav aria-label="Temporadas" className="no-scrollbar mb-5 flex gap-2 overflow-x-auto">
+          {seasons.map((s) => (
+            <Link key={s.slug} href={`/livro/${s.slug}`} aria-current={s.current ? "page" : undefined}
+              className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${s.current ? "bg-ink text-paper" : "bg-surface text-muted hover:text-ink"}`}>
+              {s.label}
+            </Link>
+          ))}
+        </nav>
+      )}
       <h2 className="mb-4 text-2xl font-semibold">{video ? "Episódios" : "Faixas"}</h2>
-      {chapters.length === 0 ? (
+      {chapters.length > 0 && video && grid ? (
+        <EpisodeGrid chapters={chapters} unlocked={unlocked} isFree={isFree} showFree={!subscribed && access === "sample"}
+          href={(c, i) => (unlocked(i) ? `/assistir/${c.id}` : loggedIn ? "/assinar" : signupHref)}
+          thumbHost={thumbHost} progress={progress} />
+      ) : chapters.length === 0 ? (
         <p className="text-muted">{video ? "Nenhum episódio enviado ainda." : "Nenhuma faixa enviada ainda."}</p>
       ) : (
         <ol className="card divide-y divide-line overflow-hidden">
@@ -138,5 +156,55 @@ export function ChapterList({ book, chapters, access, loggedIn, subscribed, prog
         </ol>
       )}
     </section>
+  );
+}
+
+// Episodios em grade: miniatura, duracao, progresso e cadeado
+function EpisodeGrid({ chapters, unlocked, isFree, showFree, href, thumbHost, progress }: {
+  chapters: (PlayerChapter & { video?: boolean; videoId?: string | null })[];
+  unlocked: (i: number) => boolean;
+  isFree: (i: number) => boolean;
+  showFree: boolean;
+  href: (c: PlayerChapter, i: number) => string;
+  thumbHost: string | null;
+  progress: { chapterId: string; position: number } | null;
+}) {
+  const current = progress ? chapters.findIndex((c) => c.id === progress.chapterId) : -1;
+  return (
+    <ol className="grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2 sm:gap-y-7 lg:grid-cols-4">
+      {chapters.map((c, i) => {
+        const open = unlocked(i);
+        const watched = current > i;
+        const here = current === i && progress!.position > 5;
+        const pct = here && c.duration ? Math.min(100, Math.round((progress!.position / c.duration) * 100)) : watched ? 100 : 0;
+        return (
+          <li key={c.id}>
+            {/* Celular: miniatura a esquerda e texto ao lado; computador: grade */}
+            <Link href={href(c, i)} className="group flex items-center gap-3 sm:block">
+              <div className="glow relative aspect-video w-40 shrink-0 overflow-hidden rounded-xl ring-1 ring-white/5 sm:w-auto">
+                {thumbHost && c.videoId && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={`https://${thumbHost}/${c.videoId}/thumbnail.jpg`} alt="" loading="lazy"
+                    className={`absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-[1.03] ${open ? "" : "opacity-50"}`} />
+                )}
+                <span className="absolute inset-0 grid place-items-center opacity-0 transition group-hover:opacity-100" aria-hidden>
+                  <span className="grid h-11 w-11 place-items-center rounded-full text-accent-ink shadow-lg" style={{ background: "linear-gradient(135deg, var(--accent), var(--flame))" }}>
+                    {open ? <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" /></svg> : <Lock />}
+                  </span>
+                </span>
+                {!open && <span className="absolute left-2 top-2 rounded-full bg-black/60 p-1.5 text-ink"><Lock /></span>}
+                {showFree && isFree(i) && <span className="absolute left-2 top-2 rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold uppercase text-accent-ink">Grátis</span>}
+                {c.duration > 0 && <span className="absolute bottom-2 right-2 rounded-md bg-black/70 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums">{fmt(c.duration)}</span>}
+                {pct > 0 && <span className="absolute inset-x-0 bottom-0 h-1 bg-white/15"><span className="block h-full bg-accent" style={{ width: `${pct}%` }} /></span>}
+              </div>
+              <div className="min-w-0">
+              <p className="line-clamp-2 text-sm font-semibold leading-snug sm:mt-2">{i + 1}. {c.title}</p>
+              <p className="text-xs text-muted">{watched ? "Assistido" : here ? `Parou em ${fmt(progress!.position)}` : open ? "" : "Para assinantes"}</p>
+              </div>
+            </Link>
+          </li>
+        );
+      })}
+    </ol>
   );
 }

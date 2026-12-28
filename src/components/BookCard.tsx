@@ -28,7 +28,38 @@ export function Stars({ value, count }: { value: number | null; count: number })
   );
 }
 
+// Serie em video: cartao largo (16:9), com episodios e duracao
+export function VideoCard({ book, subtitle }: { book: Book; subtitle?: string }) {
+  return (
+    <Link href={`/livro/${book.slug}`} className="group block">
+      <div className="relative overflow-hidden rounded-lg">
+        <Cover book={book} className="transition duration-300 group-hover:scale-[1.03]" />
+        {!subtitle && book.series_name && book.series_position && (
+          <span className="absolute left-2 top-2 rounded-full bg-black/60 px-2.5 py-0.5 text-[11px] font-bold backdrop-blur">
+            Temporada {book.series_position}
+          </span>
+        )}
+        {book.access !== "subscribers" && (
+          <span className="absolute bottom-2 left-2 rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-accent-ink shadow">
+            {book.access === "free" ? "Grátis" : "Amostra"}
+          </span>
+        )}
+        <span className="absolute inset-0 grid place-items-center opacity-0 transition group-hover:opacity-100" aria-hidden>
+          <span className="grid h-11 w-11 place-items-center rounded-full text-accent-ink shadow-lg" style={{ background: "linear-gradient(135deg, var(--accent), var(--flame))" }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" /></svg>
+          </span>
+        </span>
+      </div>
+      <p className="mt-2.5 line-clamp-1 text-sm font-semibold leading-snug">{book.series_name ?? book.title}</p>
+      <p className="truncate text-xs text-muted">
+        {subtitle ?? `${book.chapter_count} ${book.chapter_count === 1 ? "episódio" : "episódios"}${book.total_seconds ? ` · ${formatDuration(book.total_seconds)}` : ""}`}
+      </p>
+    </Link>
+  );
+}
+
 export function BookCard({ book, subtitle }: { book: Book; subtitle?: string }) {
+  if (book.kind === "video") return <VideoCard book={book} subtitle={subtitle} />;
   return (
     <Link href={`/livro/${book.slug}`} className="group block">
       <div className="relative">
@@ -69,7 +100,7 @@ export function ContinueCard({ book }: { book: Book & { chapter_title: string; e
   const left = Math.max(0, book.total_seconds - book.elapsed_seconds);
   return (
     <Link href={`/livro/${book.slug}`} className="card flex w-72 items-center gap-3 p-2.5 pr-4 transition hover:border-accent/50 sm:w-80">
-      <div className="w-12 shrink-0"><Cover book={book} className="!rounded-md" /></div>
+      <div className={book.kind === "video" ? "w-24 shrink-0" : "w-12 shrink-0"}><Cover book={book} className="!rounded-md" /></div>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold">{book.title}</p>
         <p className="truncate text-xs text-muted">{book.chapter_title}</p>

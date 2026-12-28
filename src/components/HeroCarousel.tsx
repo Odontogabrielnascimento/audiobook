@@ -10,6 +10,7 @@ export type HeroItem = {
   description: string;
   coverUrl: string | null;
   meta: string;
+  video?: boolean;
 };
 
 // Carrossel de destaques com a capa desfocada ao fundo
@@ -43,10 +44,10 @@ export function HeroCarousel({ items }: { items: HeroItem[] }) {
       <div className="absolute inset-0 bg-gradient-to-b from-paper/20 via-paper/50 to-paper" aria-hidden />
       <div className="absolute inset-0 bg-gradient-to-r from-paper/80 via-paper/20 to-transparent" aria-hidden />
 
-      <div className="container-page relative grid items-center gap-8 pb-12 pt-8 md:grid-cols-[1fr_280px] md:pb-16 md:pt-14">
+      <div className={`container-page relative grid items-center gap-8 pb-12 pt-8 md:pb-16 md:pt-14 ${it.video ? "md:grid-cols-[1fr_520px]" : "md:grid-cols-[1fr_280px]"}`}>
         <div key={it.slug} className="order-2 animate-[fadeUp_.6s_ease] md:order-1">
           <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-accent">
-            ✦ Em destaque
+            {it.video ? "✦ Série em vídeo" : "✦ Em destaque"}
           </p>
           <h1 className="text-4xl font-semibold leading-[1.05] sm:text-5xl lg:text-6xl">{it.title}</h1>
           <p className="mt-3 text-lg text-ink/80">{it.author}</p>
@@ -55,18 +56,18 @@ export function HeroCarousel({ items }: { items: HeroItem[] }) {
           <div className="mt-6 flex flex-wrap gap-3">
             <Link href={`/livro/${it.slug}`} className="btn-primary !px-6 !py-3">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" /></svg>
-              Ouvir agora
+              {it.video ? "Assistir agora" : "Ouvir agora"}
             </Link>
           </div>
         </div>
 
-        <Link href={`/livro/${it.slug}`} className="order-1 mx-auto w-40 sm:w-52 md:order-2 md:w-full" tabIndex={-1}>
+        <Link href={`/livro/${it.slug}`} className={`order-1 mx-auto md:order-2 md:w-full ${it.video ? "w-full max-w-md" : "w-40 sm:w-52"}`} tabIndex={-1}>
           {it.coverUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img key={it.slug} src={it.coverUrl} alt={`Capa de ${it.title}`}
-              className="aspect-[2/3] w-full animate-[fadeUp_.6s_ease] rounded-xl object-cover shadow-2xl shadow-black/60 ring-1 ring-white/10" />
+              className={`${it.video ? "aspect-video" : "aspect-[2/3]"} w-full animate-[fadeUp_.6s_ease] rounded-xl object-cover shadow-2xl shadow-black/60 ring-1 ring-white/10`} />
           ) : (
-            <div className="glow aspect-[2/3] w-full rounded-xl ring-1 ring-white/10" />
+            <div className={`glow ${it.video ? "aspect-video" : "aspect-[2/3]"} w-full rounded-xl ring-1 ring-white/10`} />
           )}
         </Link>
       </div>

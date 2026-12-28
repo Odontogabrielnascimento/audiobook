@@ -106,7 +106,7 @@ export function BookForm({ action, book, submitLabel, categories, series, select
         </div>
         {seriesChoice && (
           <div>
-            <label className="label" htmlFor="series_position">Volume</label>
+            <label className="label" htmlFor="series_position">{kind === "video" ? "Temporada nº" : "Volume"}</label>
             <input className="input" id="series_position" name="series_position" type="number" min={1} defaultValue={book?.series_position ?? ""} />
           </div>
         )}

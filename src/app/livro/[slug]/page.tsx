@@ -11,6 +11,8 @@ import { queryOne } from "@/lib/db";
 import { BookActions } from "../BookActions";
 import { ChapterList } from "./ChapterList";
 import { BuyButtons } from "@/components/BuyButtons";
+import { newLook } from "@/lib/look";
+import { bunnyCdnHost } from "@/lib/video";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const book = await getBookBySlug((await params).slug);
@@ -33,11 +35,15 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
         )
       : Promise.resolve(null),
     categoriesOfBook(book.id),
-    book.series_id ? booksInSeries(book.series_id) : Promise.resolve([]),
+    book.series_id ? booksInSeries(book.series_id, user?.role === "admin" && book.kind === "video") : Promise.resolve([]),
     user ? getShelfStatus(user.id, book.id) : Promise.resolve(null),
     user ? getUserRating(user.id, book.id) : Promise.resolve(null),
   ]);
   const otherVolumes = seriesBooks.filter((b) => b.id !== book.id);
+  // Estetica nova para series em video: temporadas em abas e episodios em grade
+  const videoLook = book.kind === "video" && (await newLook(user));
+  const seasons = videoLook ? seriesBooks.filter((b) => b.kind === "video" && (b.published || user?.role === "admin")) : [];
+  const thumbHost = videoLook ? await bunnyCdnHost() : null;
 
   return (
     <div className="pb-8">
@@ -65,12 +71,14 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
           </div>
           <div>
             {!book.published && <p className="mb-2 text-sm font-semibold text-warn">Rascunho (visível só para administradores)</p>}
-            {book.series_name && (
+            {!videoLook && book.series_name && (
               <Link href={`/serie/${book.series_slug}`} className="text-sm font-semibold text-accent hover:underline">
                 {book.series_name}{book.series_position ? ` · Volume ${book.series_position}` : ""}
               </Link>
             )}
-            <h1 className="mt-1 text-4xl font-semibold leading-[1.05] sm:text-5xl">{book.title}</h1>
+            {videoLook && <p className="mb-2 inline-block rounded-full bg-accent/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-accent">Série em vídeo</p>}
+            <h1 className="mt-1 text-4xl font-semibold leading-[1.05] sm:text-5xl">{videoLook && book.series_name ? book.series_name : book.title}</h1>
+            {videoLook && book.series_name && book.series_position && <p className="mt-1 text-lg font-semibold text-accent">Temporada {book.series_position}</p>}
             <p className="mt-2 text-lg text-ink/80">
               {book.author}
               {book.narrator && <> · Narração: {book.narrator}</>}
@@ -106,16 +114,19 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
 
         <ChapterList
           book={{ id: book.id, slug: book.slug, title: book.title, author: book.author, coverUrl: coverUrl(book) }}
-          chapters={chapters.map((c) => ({ id: c.id, title: c.title, duration: c.duration_seconds, video: !!c.video_id }))}
+          chapters={chapters.map((c) => ({ id: c.id, title: c.title, duration: c.duration_seconds, video: !!c.video_id, videoId: c.video_id }))}
           access={book.access}
           loggedIn={!!user}
           subscribed={access}
           progress={progress ? { chapterId: progress.chapter_id, position: progress.position_seconds } : null}
           video={book.kind === "video"}
+          grid={videoLook}
+          thumbHost={thumbHost}
+          seasons={seasons.length > 1 ? seasons.map((s) => ({ slug: s.slug, label: s.series_position ? `Temporada ${s.series_position}` : s.title, current: s.id === book.id })) : undefined}
         />
       </div>
 
-      {otherVolumes.length > 0 && (
+      {!videoLook && otherVolumes.length > 0 && (
         <div className="mt-12">
           <Shelf
             title={`Mais da série ${book.series_name}`}

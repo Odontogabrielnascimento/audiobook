@@ -15,6 +15,9 @@ import { MissionCard } from "@/components/MissionCard";
 import { getAnnualOffer } from "@/lib/plans";
 import { TopTen } from "@/components/TopTen";
 import { topTenBooks } from "@/lib/stats";
+import { KindTabs, type Kind } from "@/components/KindTabs";
+import { newLook } from "@/lib/look";
+import type { Book } from "@/lib/catalog";
 
 export const metadata = { title: "Início" };
 
@@ -23,37 +26,81 @@ function greeting() {
   return h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
 }
 
-export default async function Biblioteca({ searchParams }: { searchParams: Promise<{ bemvindo?: string }> }) {
-  const welcome = (await searchParams).bemvindo === "1";
+export default async function Biblioteca({ searchParams }: { searchParams: Promise<{ bemvindo?: string; tipo?: string }> }) {
+  const sp = await searchParams;
+  const welcome = sp.bemvindo === "1";
   const user = await getCurrentUser();
-  const [featured, recent, popular, categories, access, resume, wantList, free, top] = await Promise.all([
-    featuredBooks(6),
-    listBooks({ limit: 12 }),
-    popularBooks(12),
+  // Estetica nova: separa audiolivros e videos (so admin ve, ate ser ligada para todos)
+  const look = await newLook(user);
+  const kind: Kind = !look ? "tudo" : sp.tipo === "audio" ? "audio" : sp.tipo === "video" ? "video" : "tudo";
+  // Na estetica nova, as prateleiras de livro mostram so audiolivros; videos tem as proprias
+  const audioOnly = <T extends Book>(list: T[], n = 12): T[] => (look ? list.filter((b) => b.kind !== "video") : list).slice(0, n);
+  const videoOnly = <T extends Book>(list: T[], n = 12): T[] => list.filter((b) => b.kind === "video").slice(0, n);
+  const byKind = <T extends Book>(list: T[], n = 12): T[] => (kind === "video" ? videoOnly(list, n) : kind === "audio" ? audioOnly(list, n) : list.slice(0, n));
+  const [featuredAll, recentAll, popularAll, categories, access, resumeAll, wantAll, freeAll, top] = await Promise.all([
+    featuredBooks(look ? 30 : 6),
+    listBooks({ limit: look ? 80 : 12 }),
+    popularBooks(look ? 40 : 12),
     listCategories({ onlyWithBooks: true }),
     user ? hasAccess(user) : Promise.resolve(false),
-    user ? continueListening(user.id) : Promise.resolve([]),
+    user ? continueListening(user.id, 30) : Promise.resolve([]),
     user ? shelfBooks(user.id, "want") : Promise.resolve([]),
-    freeBooks(12),
+    freeBooks(look ? 40 : 12),
     topTenBooks().catch(() => []),
   ]);
   // Top 10 so aparece com pelo menos 3 livros no ranking; antes disso fica a prateleira antiga
-  const showTop = top.length >= 3;
-  const byCategory = await Promise.all(categories.map(async (c) => ({ c, books: await booksInCategory(c.id, 12) })));
+  // Top 10 e ranking de audiolivros (videos ficam de fora)
+  const topAudio = look ? top.filter((b) => b.kind !== "video") : top;
+  const showTop = topAudio.length >= 3;
+  const featured = byKind(featuredAll, 6);
+  const resume = byKind(resumeAll, 12);
+  const wantList = byKind(wantAll, 30);
+  const free = kind === "video" ? videoOnly(freeAll) : audioOnly(freeAll);
+  const recent = audioOnly(recentAll);
+  const popular = audioOnly(popularAll);
+  // Uma serie com varias temporadas vira um cartao so (abre na temporada 1)
+  const videoGroups = new Map<string, { first: Book; seasons: number; episodes: number }>();
+  // Administrador ve tambem as series em rascunho, para conferir antes de publicar
+  const videoPool = look && user?.role === "admin" ? await listBooks({ includeUnpublished: true, limit: 300 }) : recentAll;
+  for (const b of videoOnly(videoPool, 300)) {
+    const key = b.series_id ?? b.id;
+    const g = videoGroups.get(key);
+    if (!g) videoGroups.set(key, { first: b, seasons: 1, episodes: b.chapter_count });
+    else {
+      g.seasons++; g.episodes += b.chapter_count;
+      if ((b.series_position ?? 999) < (g.first.series_position ?? 999)) g.first = b;
+    }
+  }
+  const videos = [...videoGroups.values()].slice(0, 24).map((g) => g.first);
+  const videoInfo = (b: Book) => {
+    const g = videoGroups.get(b.series_id ?? b.id);
+    if (!g || g.seasons < 2) return `${b.chapter_count} ${b.chapter_count === 1 ? "episódio" : "episódios"} · ${formatDuration(b.total_seconds)}`;
+    return `${g.seasons} temporadas · ${g.episodes} episódios`;
+  };
+  const showVideos = look && kind !== "audio";
+  const showAudio = kind !== "video";
+  const byCategory = (await Promise.all(categories.map(async (c) => {
+    const list = await booksInCategory(c.id, look ? 40 : 12);
+    return { c, books: kind === "video" ? videoOnly(list) : audioOnly(list) };
+  }))).filter((x) => x.books.length > 0);
 
   return (
     <div>
       {welcome && user && !access && (
         <div className="container-page pt-4"><WelcomeNotice name={user.name} hasFreeBooks={free.length > 0} /></div>
       )}
+      {look && <div className="container-page pt-4"><KindTabs current={kind} /></div>}
       <HeroCarousel
         items={featured.map((b) => ({
           slug: b.slug,
-          title: b.title,
+          title: b.kind === "video" && b.series_name ? b.series_name : b.title,
           author: b.author,
           description: b.description,
           coverUrl: coverUrl(b),
-          meta: [b.series_name && `${b.series_name}${b.series_position ? ` · Vol. ${b.series_position}` : ""}`, formatDuration(b.total_seconds)]
+          video: b.kind === "video",
+          meta: (b.kind === "video"
+            ? [b.series_position && `Temporada ${b.series_position}`, `${b.chapter_count} ${b.chapter_count === 1 ? "episódio" : "episódios"}`, formatDuration(b.total_seconds)]
+            : [b.series_name && `${b.series_name}${b.series_position ? ` · Vol. ${b.series_position}` : ""}`, formatDuration(b.total_seconds)])
             .filter(Boolean)
             .join(" · "),
         }))}
@@ -62,7 +109,7 @@ export default async function Biblioteca({ searchParams }: { searchParams: Promi
       <div className="container-page mb-10 mt-2 space-y-4">
         {user && <p className="text-sm text-muted">{greeting()}, {user.name.split(" ")[0]}.</p>}
         <SearchBox />
-        <CategoryChips categories={categories} />
+        {showAudio && <CategoryChips categories={categories} />}
       </div>
 
       {!access && (await getAnnualOffer()).active && (
@@ -79,21 +126,24 @@ export default async function Biblioteca({ searchParams }: { searchParams: Promi
         </div>
       )}
 
-      {recent.length === 0 && <p className="container-page text-muted">Nenhum título publicado ainda.</p>}
+      {kind !== "video" && recent.length === 0 && <p className="container-page text-muted">Nenhum título publicado ainda.</p>}
+      {kind === "video" && videos.length === 0 && <p className="container-page text-muted">As séries em vídeo chegam em breve.</p>}
 
       {resume.length > 0 && (
-        <Row title="Continuar ouvindo">
+        <Row title={kind === "video" ? "Continuar assistindo" : look && kind === "tudo" ? "Continuar" : "Continuar ouvindo"}>
           {resume.map((b) => <div key={b.id} className="shrink-0 snap-start"><ContinueCard book={b} /></div>)}
         </Row>
       )}
-      <Shelf title="Quero ouvir" eyebrow="Sua lista" href="/estante?aba=quero" books={wantList} />
-      {!access && <div id="ouca-gratis" className="scroll-mt-20"><Shelf title="Ouça grátis" eyebrow="Para conhecer" books={free} /></div>}
-      {showTop && <TopTen books={top} />}
-      <Shelf title="Novidades" eyebrow="Acabaram de chegar" books={recent} />
-      <div className="container-page mb-12"><MissionCard /></div>
-      {!showTop && <Shelf title="Mais ouvidos" eyebrow="Em alta" books={popular} />}
+      <Shelf title={kind === "video" ? "Quero assistir" : look && kind === "tudo" ? "Minha lista" : "Quero ouvir"} eyebrow="Sua lista" href="/estante?aba=quero" books={wantList} />
+      {showVideos && kind === "tudo" && <Shelf title="Séries em vídeo" eyebrow="Para assistir" href="/biblioteca?tipo=video" hrefLabel="Ver todas" books={videos} subtitle={videoInfo} />}
+      {!access && <div id="ouca-gratis" className="scroll-mt-20"><Shelf title={kind === "video" ? "Assista grátis" : "Ouça grátis"} eyebrow="Para conhecer" books={free} /></div>}
+      {kind === "video" && <Shelf title="Séries em vídeo" eyebrow="Para assistir" books={videos} subtitle={videoInfo} />}
+      {showAudio && showTop && <TopTen books={topAudio} />}
+      {showAudio && <Shelf title={look ? "Novos audiolivros" : "Novidades"} eyebrow="Acabaram de chegar" books={recent} />}
+      {showAudio && <div className="container-page mb-12"><MissionCard /></div>}
+      {showAudio && !showTop && <Shelf title="Mais ouvidos" eyebrow="Em alta" books={popular} />}
       {byCategory.map(({ c, books }) => (
-        <Shelf key={c.id} title={c.name} href={`/categoria/${c.slug}`} books={books} />
+        <Shelf key={c.id} title={c.name} href={kind === "video" ? undefined : `/categoria/${c.slug}`} books={books} />
       ))}
     </div>
   );

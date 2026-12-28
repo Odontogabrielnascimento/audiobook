@@ -3,8 +3,9 @@ import type { Book } from "@/lib/catalog";
 import { BookCard } from "./BookCard";
 
 // Prateleira horizontal com rolagem lateral
-export function Shelf({ title, eyebrow, href, books, subtitle }: {
+export function Shelf({ title, eyebrow, href, books, subtitle, hrefLabel = "Ver todos" }: {
   title: string;
+  hrefLabel?: string;
   eyebrow?: string;
   href?: string;
   books: Book[];
@@ -20,14 +21,14 @@ export function Shelf({ title, eyebrow, href, books, subtitle }: {
         </div>
         {href && (
           <Link href={href} className="shrink-0 rounded-full border border-line px-3 py-1 text-xs font-semibold text-muted hover:border-accent hover:text-ink">
-            Ver todos
+            {hrefLabel}
           </Link>
         )}
       </div>
       <div className="mx-auto max-w-6xl">
         <ul className="no-scrollbar flex snap-x gap-4 overflow-x-auto px-4 pb-2 sm:px-6">
           {books.map((b) => (
-            <li key={b.id} className="w-36 shrink-0 snap-start sm:w-44">
+            <li key={b.id} className={`shrink-0 snap-start ${b.kind === "video" ? "w-64 sm:w-80" : "w-36 sm:w-44"}`}>
               <BookCard book={b} subtitle={subtitle?.(b)} />
             </li>
           ))}
