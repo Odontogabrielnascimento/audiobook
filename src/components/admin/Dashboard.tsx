@@ -221,7 +221,7 @@ function PeoplePanel({ title, sub, people, unit, unitPl, empty }: { title: strin
               <span className={`w-5 shrink-0 text-right text-sm font-bold tabular-nums ${i < 3 ? "text-accent" : "text-muted"}`}>{i + 1}</span>
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2">
-                  <Link href={`/admin/usuarios?q=${encodeURIComponent(u.email)}`} className="truncate text-sm font-semibold hover:underline">{u.name || u.email}</Link>
+                  <Link href={`/admin/usuarios/${u.id}`} className="truncate text-sm font-semibold hover:underline" title="Ver histórico completo">{u.name || u.email}</Link>
                   <p className="shrink-0 text-sm font-semibold tabular-nums">{hours(u.seconds)}</p>
                 </div>
                 <p className="truncate text-xs text-muted">{u.email} · {pl(u.books, unit, unitPl)} · última vez {u.last.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" })}</p>
@@ -231,6 +231,7 @@ function PeoplePanel({ title, sub, people, unit, unitPl, empty }: { title: strin
                   ))}
                   {u.books > u.top.length && <span className="text-muted"> · +{u.books - u.top.length}</span>}
                 </p>
+                <Link href={`/admin/usuarios/${u.id}`} className="text-xs font-semibold text-accent underline">Histórico completo →</Link>
               </div>
             </li>
           ))}
