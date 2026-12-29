@@ -13,6 +13,7 @@ type Book = {
   description: string;
   series_id?: string | null;
   series_position?: number | null;
+  season_label?: string | null;
   featured?: boolean;
   access?: "subscribers" | "sample" | "free";
   author_sale?: boolean;
@@ -108,6 +109,13 @@ export function BookForm({ action, book, submitLabel, categories, series, select
           <div>
             <label className="label" htmlFor="series_position">{kind === "video" ? "Temporada nº" : "Volume"}</label>
             <input className="input" id="series_position" name="series_position" type="number" min={1} defaultValue={book?.series_position ?? ""} />
+          </div>
+        )}
+        {seriesChoice && kind === "video" && (
+          <div className="sm:col-span-2">
+            <label className="label" htmlFor="season_label">Nome da temporada (opcional)</label>
+            <input className="input" id="season_label" name="season_label" maxLength={80} placeholder="Ex.: Pr. Márcio Vilas Boas" defaultValue={book?.season_label ?? ""} />
+            <p className="mt-1 text-xs text-muted">Aparece no site no lugar de “Temporada nº”, e a busca encontra a série por ele. O número continua definindo a ordem.</p>
           </div>
         )}
       </div>

@@ -99,10 +99,12 @@ async function saveTaxonomy(bookId: string, form: FormData) {
   ]);
 
   const pos = Number(form.get("series_position"));
-  await query("update books set series_id = $2, series_position = $3 where id = $1", [
+  const label = String(form.get("season_label") ?? "").trim().slice(0, 80);
+  await query("update books set series_id = $2, series_position = $3, season_label = $4 where id = $1", [
     bookId,
     seriesId,
     seriesId && Number.isInteger(pos) && pos > 0 ? pos : null,
+    seriesId && label ? label : null,
   ]);
   // Remove series que ficaram sem livros
   await query("delete from series s where not exists (select 1 from books b where b.series_id = s.id)");

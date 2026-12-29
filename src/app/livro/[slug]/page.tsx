@@ -4,7 +4,7 @@ import { Cover, Stars } from "@/components/BookCard";
 import { Shelf } from "@/components/Shelf";
 import { getCurrentUser, hasAccess } from "@/lib/auth";
 import {
-  booksInSeries, categoriesOfBook, coverUrl, getBookBySlug, getShelfStatus, getUserRating, listChapters,
+  booksInSeries, categoriesOfBook, coverUrl, getBookBySlug, getShelfStatus, getUserRating, listChapters, seasonName,
 } from "@/lib/catalog";
 import { formatDuration } from "@/lib/config";
 import { queryOne } from "@/lib/db";
@@ -78,7 +78,7 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
             )}
             {videoLook && <p className="mb-2 inline-block rounded-full bg-accent/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-accent">Série em vídeo</p>}
             <h1 className="mt-1 text-4xl font-semibold leading-[1.05] sm:text-5xl">{videoLook && book.series_name ? book.series_name : book.title}</h1>
-            {videoLook && book.series_name && book.series_position && <p className="mt-1 text-lg font-semibold text-accent">Temporada {book.series_position}</p>}
+            {videoLook && book.series_name && seasonName(book) && <p className="mt-1 text-lg font-semibold text-accent">{seasonName(book)}</p>}
             <p className="mt-2 text-lg text-ink/80">
               {book.author}
               {book.narrator && <> · Narração: {book.narrator}</>}
@@ -122,7 +122,7 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
           video={book.kind === "video"}
           grid={videoLook}
           thumbHost={thumbHost}
-          seasons={seasons.length > 1 ? seasons.map((s) => ({ slug: s.slug, label: s.series_position ? `Temporada ${s.series_position}` : s.title, current: s.id === book.id })) : undefined}
+          seasons={seasons.length > 1 ? seasons.map((s) => ({ slug: s.slug, label: seasonName(s) ?? s.title, current: s.id === book.id })) : undefined}
         />
       </div>
 

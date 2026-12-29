@@ -17,7 +17,7 @@ import { TopTen } from "@/components/TopTen";
 import { topTenBooks } from "@/lib/stats";
 import { KindTabs, type Kind } from "@/components/KindTabs";
 import { newLook } from "@/lib/look";
-import type { Book } from "@/lib/catalog";
+import { seasonName, type Book } from "@/lib/catalog";
 
 export const metadata = { title: "Início" };
 
@@ -103,7 +103,7 @@ export default async function Biblioteca({ searchParams }: { searchParams: Promi
           coverUrl: coverUrl(b),
           video: b.kind === "video",
           meta: (b.kind === "video"
-            ? [b.series_position && `Temporada ${b.series_position}`, `${b.chapter_count} ${b.chapter_count === 1 ? "episódio" : "episódios"}`, formatDuration(b.total_seconds)]
+            ? [seasonName(b), `${b.chapter_count} ${b.chapter_count === 1 ? "episódio" : "episódios"}`, formatDuration(b.total_seconds)]
             : [b.series_name && `${b.series_name}${b.series_position ? ` · Vol. ${b.series_position}` : ""}`, formatDuration(b.total_seconds)])
             .filter(Boolean)
             .join(" · "),

@@ -300,3 +300,6 @@ alter table categories add column if not exists kind text not null default 'audi
 do $$ begin
   alter table categories add constraint categories_kind_chk check (kind in ('audio', 'video'));
 exception when duplicate_object then null; end $$;
+
+-- Nome opcional da temporada de uma serie em video (ex.: nome do entrevistado)
+alter table books add column if not exists season_label text;

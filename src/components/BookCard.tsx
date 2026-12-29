@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { WideImage } from "./WideImage";
-import { coverUrl, type Book } from "@/lib/catalog";
+import { coverUrl, seasonName, type Book } from "@/lib/catalog";
 import { formatDuration } from "@/lib/config";
 
 // Audiolivro: capa vertical (2:3). Video: capa larga (16:9), do tamanho da miniatura da Bunny, sem corte
@@ -38,9 +38,9 @@ export function VideoCard({ book, subtitle }: { book: Book; subtitle?: string })
     <Link href={`/livro/${book.slug}`} className="group block">
       <div className="relative overflow-hidden rounded-lg">
         <Cover book={book} className="transition duration-300 group-hover:scale-[1.03]" />
-        {!subtitle && book.series_name && book.series_position && (
-          <span className="absolute left-2 top-2 rounded-full bg-black/60 px-2.5 py-0.5 text-[11px] font-bold backdrop-blur">
-            Temporada {book.series_position}
+        {!subtitle && book.series_name && seasonName(book) && (
+          <span className="absolute left-2 top-2 max-w-[80%] truncate rounded-full bg-black/60 px-2.5 py-0.5 text-[11px] font-bold backdrop-blur">
+            {seasonName(book)}
           </span>
         )}
         {book.access !== "subscribers" && (

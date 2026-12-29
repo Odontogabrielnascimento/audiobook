@@ -15,6 +15,7 @@ export type Book = {
   access: BookAccess;
   series_id: string | null;
   series_position: number | null;
+  season_label: string | null;
   series_name: string | null;
   series_slug: string | null;
   total_seconds: number;
@@ -56,7 +57,7 @@ export function coverUrl(b: { id: string; cover_key: string | null }) {
 const BOOK_SELECT = `
   select b.id, b.kind, b.slug, b.title, b.author, b.narrator, b.description, b.cover_key, b.published, b.featured, b.access,
          b.author_sale, b.author_whatsapp, b.course_sale, b.store_sale, b.store_url,
-         b.series_id, b.series_position, s.name as series_name, s.slug as series_slug,
+         b.series_id, b.series_position, b.season_label, s.name as series_name, s.slug as series_slug,
          coalesce(c.total_seconds, 0)::int as total_seconds,
          coalesce(c.chapter_count, 0)::int as chapter_count,
          r.rating_avg::float as rating_avg,
@@ -154,7 +155,8 @@ export function searchBooks(q: string, limit = 60) {
        ${norm("b.title")} like ${norm("$1")} or
        ${norm("b.author")} like ${norm("$1")} or
        ${norm("coalesce(b.narrator, '')")} like ${norm("$1")} or
-       ${norm("coalesce(s.name, '')")} like ${norm("$1")}
+       ${norm("coalesce(s.name, '')")} like ${norm("$1")} or
+       ${norm("coalesce(b.season_label, '')")} like ${norm("$1")}
      )
      order by (${norm("b.title")} like ${norm("$1")}) desc, b.created_at desc
      limit $2`,
@@ -275,4 +277,9 @@ export function slugify(text: string) {
 export const ALL_SLUG = "todos";
 export function allBooksAlphabetical() {
   return query<Book>(`${BOOK_SELECT} where b.published and b.kind = 'audio' order by ${norm("b.title")}, b.title`);
+}
+
+// Nome da temporada para exibir: o nome dado no Admin; sem nome, "Temporada N"
+export function seasonName(b: { season_label?: string | null; series_position: number | null }) {
+  return b.season_label?.trim() || (b.series_position ? `Temporada ${b.series_position}` : null);
 }
