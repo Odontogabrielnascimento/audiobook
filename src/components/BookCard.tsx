@@ -55,6 +55,10 @@ export function VideoCard({ book, subtitle }: { book: Book; subtitle?: string })
         </span>
       </div>
       <p className="mt-2.5 line-clamp-1 text-sm font-semibold leading-snug">{book.series_name ?? book.title}</p>
+      {/* Nome dado a temporada (ex.: o entrevistado); some quando o cartao junta varias temporadas */}
+      {book.season_label?.trim() && !subtitle?.includes("temporadas") && (
+        <p className="truncate text-xs font-semibold text-accent">{book.season_label.trim()}</p>
+      )}
       <p className="truncate text-xs text-muted">
         {subtitle ?? `${book.chapter_count} ${book.chapter_count === 1 ? "episódio" : "episódios"}${book.total_seconds ? ` · ${formatDuration(book.total_seconds)}` : ""}`}
       </p>
