@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { usePlayer } from "@/components/player/PlayerProvider";
 
-type Props = { src: string; title: string; bookId: string; chapterId: string; startAt: number; nextChapterId: string | null };
+type Props = { src: string; title: string; bookId: string; chapterId: string; startAt: number; nextChapterId: string | null; vertical?: boolean; backdrop?: string | null };
 
 const SAVE_EVERY_MS = 15_000;
 
@@ -16,7 +16,7 @@ function newId() {
 
 // Player da Bunny com retomada e progresso (player.js, como na documentacao da Bunny).
 // Grava pelo mesmo caminho do audio: entra em "Continuar ouvindo", no ranking e no dashboard.
-export function VideoPlayer({ src, title, bookId, chapterId, startAt, nextChapterId }: Props) {
+export function VideoPlayer({ src, title, bookId, chapterId, startAt, nextChapterId, vertical = false, backdrop = null }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const audio = usePlayer();
 
@@ -90,5 +90,16 @@ export function VideoPlayer({ src, title, bookId, chapterId, startAt, nextChapte
     };
   }, [src, title, bookId, chapterId, startAt, nextChapterId]);
 
-  return <div ref={box} className="relative aspect-video w-full overflow-hidden rounded-xl bg-black" />;
+  if (!vertical) return <div ref={box} className="relative aspect-video w-full overflow-hidden rounded-xl bg-black" />;
+  // Video em pe: o player fica no formato dele, no centro, e as laterais mostram a imagem do proprio video desfocada
+  return (
+    <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xl bg-black sm:aspect-video">
+      {backdrop && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={backdrop} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-125 object-cover opacity-60 blur-2xl" />
+      )}
+      <div className="absolute inset-0 bg-black/30" aria-hidden />
+      <div ref={box} className="relative mx-auto aspect-[9/16] h-full max-w-full overflow-hidden bg-black" />
+    </div>
+  );
 }

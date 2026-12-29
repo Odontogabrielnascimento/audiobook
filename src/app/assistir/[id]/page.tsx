@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { getCurrentUser, hasAccess } from "@/lib/auth";
 import { isChapterFree, type BookAccess } from "@/lib/catalog";
 import { query, queryOne } from "@/lib/db";
-import { embedUrl } from "@/lib/video";
+import { bunnyCdnHost, embedUrl, getBunnyVideo, thumbUrl } from "@/lib/video";
 import { VideoPlayer } from "./VideoPlayer";
 
 export const metadata = { title: "Assistir" };
@@ -24,7 +24,7 @@ export default async function Assistir({ params }: { params: Promise<{ id: strin
   if (!user) redirect(`/cadastro?next=/livro/${ch.slug}`);
   if (!isChapterFree(ch.access, ch.idx) && !(await hasAccess(user))) redirect("/assinar");
 
-  const [src, siblings, prog] = await Promise.all([
+  const [src, siblings, prog, meta, cdn] = await Promise.all([
     embedUrl(ch.video_id),
     query<{ id: string; title: string; video_id: string | null }>(
       "select id, title, video_id from chapters where book_id = $1 order by position, created_at", [ch.book_id],
@@ -32,7 +32,12 @@ export default async function Assistir({ params }: { params: Promise<{ id: strin
     queryOne<{ chapter_id: string; position_seconds: number }>(
       "select chapter_id, position_seconds from progress where user_id = $1 and book_id = $2", [user.id, ch.book_id],
     ),
+    // Formato do video (em pe ou deitado); se a Bunny nao responder, segue como deitado
+    getBunnyVideo(ch.video_id).catch(() => null),
+    bunnyCdnHost(),
   ]);
+  const vertical = !!meta?.width && !!meta?.height && meta.height > meta.width;
+  const backdrop = vertical && cdn ? thumbUrl(cdn, ch.video_id) : null;
   // Retoma de onde parou neste episodio (perto do fim, recomeca)
   const saved = prog?.chapter_id === id ? prog.position_seconds : 0;
   const startAt = ch.duration_seconds && saved > ch.duration_seconds - 15 ? 0 : saved;
@@ -44,7 +49,7 @@ export default async function Assistir({ params }: { params: Promise<{ id: strin
       <Link href={`/livro/${ch.slug}`} className="text-sm text-muted hover:text-ink">← {ch.book_title}</Link>
       <h1 className="mt-1 mb-4 text-2xl font-semibold">{ch.title}</h1>
       {src ? (
-        <VideoPlayer src={src} title={ch.title} bookId={ch.book_id} chapterId={id} startAt={startAt} nextChapterId={next?.id ?? null} />
+        <VideoPlayer src={src} title={ch.title} bookId={ch.book_id} chapterId={id} startAt={startAt} nextChapterId={next?.id ?? null} vertical={vertical} backdrop={backdrop} />
       ) : (
         <p className="card p-4 text-muted">O vídeo ainda não está disponível.</p>
       )}

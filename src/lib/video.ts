@@ -48,10 +48,10 @@ async function bunnyApi<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 // Status da Bunny: 0 criado (esperando arquivo), 4 pronto, 5 erro, 6 falha no envio
-export type BunnyVideo = { guid: string; status: number; length: number; encodeProgress: number };
+export type BunnyVideo = { guid: string; status: number; length: number; encodeProgress: number; width?: number; height?: number };
 
 export function getBunnyVideo(videoId: string) {
-  return bunnyApi<BunnyVideo>(`/${encodeURIComponent(videoId)}`);
+  return bunnyApi<BunnyVideo>(`/${encodeURIComponent(videoId)}`, { signal: AbortSignal.timeout(4000) });
 }
 
 export async function createBunnyVideo(title: string) {
