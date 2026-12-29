@@ -6,6 +6,7 @@ import { fmt } from "@/components/player/PlayerBar";
 import { addChapter, addVideoChapter, deleteChapter, fixChapterDuration, moveChapter, moveChapterToBook, renameChapter } from "../../actions";
 import { BunnyUploader } from "./BunnyUploader";
 import { MAX_UPLOAD_MB, audioDuration, probeDuration, sizeMB, tooBigMessage, uploadFile } from "../../upload";
+import { WideImage } from "@/components/WideImage";
 
 type Ch = { id: string; title: string; duration: number; video?: string | null };
 type Job = { name: string; pct: number; error?: string };
@@ -85,10 +86,8 @@ export function ChapterManager({ bookId, chapters, bunnyUpload = false, kind = "
             <li key={c.id} className="flex items-center gap-2 p-2">
               <span className="w-6 text-right text-sm text-muted tabular-nums">{i + 1}</span>
               {c.video && cdn && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={`https://${cdn}/${c.video}/thumbnail.jpg`} alt="" loading="lazy"
-                  className="aspect-video w-20 shrink-0 rounded-md bg-paper object-cover"
-                  onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} />
+                <WideImage src={`https://${cdn}/${c.video}/thumbnail.jpg`} className="!w-20 shrink-0 rounded-md"
+                  onError={(e) => { e.currentTarget.parentElement!.style.visibility = "hidden"; }} />
               )}
               {c.video && !cdn && <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-semibold text-accent" title={`Video ID na Bunny: ${c.video}`}>Vídeo · {c.video.slice(0, 8)}…</span>}
               <input

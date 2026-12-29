@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { WideImage } from "./WideImage";
 
 export type HeroItem = {
   slug: string;
@@ -62,7 +63,9 @@ export function HeroCarousel({ items }: { items: HeroItem[] }) {
         </div>
 
         <Link href={`/livro/${it.slug}`} className={`order-1 mx-auto md:order-2 md:w-full ${it.video ? "w-full max-w-md" : "w-40 sm:w-52"}`} tabIndex={-1}>
-          {it.coverUrl ? (
+          {it.coverUrl && it.video ? (
+            <WideImage key={it.slug} src={it.coverUrl} alt={`Capa de ${it.title}`} className="animate-[fadeUp_.6s_ease] rounded-xl shadow-2xl shadow-black/60 ring-1 ring-white/10" />
+          ) : it.coverUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img key={it.slug} src={it.coverUrl} alt={`Capa de ${it.title}`}
               className={`${it.video ? "aspect-video" : "aspect-[2/3]"} w-full animate-[fadeUp_.6s_ease] rounded-xl object-cover shadow-2xl shadow-black/60 ring-1 ring-white/10`} />

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { WideImage } from "./WideImage";
 import { coverUrl, type Book } from "@/lib/catalog";
 import { formatDuration } from "@/lib/config";
 
@@ -6,6 +7,9 @@ import { formatDuration } from "@/lib/config";
 export function Cover({ book, className = "" }: { book: { id: string; title: string; cover_key: string | null; kind?: string }; className?: string }) {
   const url = coverUrl(book);
   const ratio = book.kind === "video" ? "aspect-video" : "aspect-[2/3]";
+  if (url && book.kind === "video") {
+    return <WideImage src={url} alt={`Capa de ${book.title}`} className={`rounded-lg shadow-lg shadow-black/40 ring-1 ring-white/5 ${className}`} />;
+  }
   return url ? (
     // eslint-disable-next-line @next/next/no-img-element
     <img src={url} alt={`Capa de ${book.title}`} loading="lazy"

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePlayer, type PlayerBook, type PlayerChapter } from "@/components/player/PlayerProvider";
 import { fmt } from "@/components/player/PlayerBar";
+import { WideImage } from "@/components/WideImage";
 
 type Access = "subscribers" | "sample" | "free";
 
@@ -183,9 +184,8 @@ function EpisodeGrid({ chapters, unlocked, isFree, showFree, href, thumbHost, pr
             <Link href={href(c, i)} className="group flex items-center gap-3 sm:block">
               <div className="glow relative aspect-video w-40 shrink-0 overflow-hidden rounded-xl ring-1 ring-white/5 sm:w-auto">
                 {thumbHost && c.videoId && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={`https://${thumbHost}/${c.videoId}/thumbnail.jpg`} alt="" loading="lazy"
-                    className={`absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-[1.03] ${open ? "" : "opacity-50"}`} />
+                  <WideImage src={`https://${thumbHost}/${c.videoId}/thumbnail.jpg`}
+                    className={`!absolute inset-0 h-full transition duration-300 group-hover:scale-[1.03] ${open ? "" : "opacity-50"}`} />
                 )}
                 <span className="absolute inset-0 grid place-items-center opacity-0 transition group-hover:opacity-100" aria-hidden>
                   <span className="grid h-11 w-11 place-items-center rounded-full text-accent-ink shadow-lg" style={{ background: "linear-gradient(135deg, var(--accent), var(--flame))" }}>
