@@ -10,17 +10,19 @@ const PAID = ["RECEIVED", "CONFIRMED", "RECEIVED_IN_CASH"];
 export type RankRow = { book: Book; seconds: number; plays: number; listeners: number; done: number };
 
 // days = null: desde o inicio
-export async function ranking(days: number | null, { onlyPublished = false, limit = 100 } = {}): Promise<RankRow[]> {
+// kind: so audiolivros ("audio") ou so videos ("video"); sem kind, todos
+export async function ranking(days: number | null, { onlyPublished = false, limit = 100, kind }: { onlyPublished?: boolean; limit?: number; kind?: "audio" | "video" } = {}): Promise<RankRow[]> {
   const [listen, done] = await Promise.all([
     query<{ book_id: string; seconds: number; plays: number; listeners: number }>(
       `select book_id, sum(seconds)::int as seconds,
               count(*) filter (where seconds >= 30)::int as plays,
               count(distinct user_id)::int as listeners
          from listen_sessions
-        where $1::int is null or started_at > now() - make_interval(days => $1::int)
+        where ($1::int is null or started_at > now() - make_interval(days => $1::int))
+          and ($3::text is null or book_id in (select id from books where kind = $3))
         group by book_id having sum(seconds) >= 30
         order by seconds desc limit $2`,
-      [days, limit],
+      [days, limit, kind ?? null],
     ),
     query<{ book_id: string; done: number }>(
       `select book_id, count(*)::int as done from book_completions
@@ -150,8 +152,13 @@ export async function dashboard(p: Period) {
 
   const [clickBooks, topBooks, listeners] = await Promise.all([
     booksByIds(clicks.map((c) => c.book_id)),
-    ranking(days, { limit: 8 }),
-    topListeners(days),
+    ranking(days, { limit: 8, kind: "audio" }),
+    topListeners(days, 10, "audio"),
+  ]);
+  // Videos a parte: mais assistidos e quem mais assiste
+  const [topVideos, watchers] = await Promise.all([
+    ranking(days, { limit: 8, kind: "video" }),
+    topListeners(days, 10, "video"),
   ]);
   const cb = new Map(clickBooks.map((b) => [b.id, b]));
 
@@ -170,29 +177,34 @@ export async function dashboard(p: Period) {
     },
     topBooks,
     listeners,
+    topVideos,
+    watchers,
     clicks: clicks.filter((c) => cb.has(c.book_id)).map((c) => ({ book: cb.get(c.book_id)!, store: c.store, author: c.author, course: c.course, total: c.store + c.author + c.course })),
   };
 }
 
 // Quem mais ouve no periodo: minutos por pessoa e em quais livros
-export async function topListeners(days: number, limit = 10) {
+export async function topListeners(days: number, limit = 10, kind?: "audio" | "video") {
   const people = await query<{ id: string; name: string | null; email: string; seconds: number; books: number; last: Date }>(
     `select u.id, u.name, u.email, sum(ls.seconds)::int as seconds,
             count(distinct ls.book_id)::int as books, max(ls.updated_at) as last
        from listen_sessions ls join users u on u.id = ls.user_id and u.deleted_at is null
+       join books bk on bk.id = ls.book_id
       where ls.started_at > now() - make_interval(days => $1)
+        and ($3::text is null or bk.kind = $3)
       group by u.id having sum(ls.seconds) >= 60
       order by seconds desc limit $2`,
-    [days, limit],
+    [days, limit, kind ?? null],
   );
   if (!people.length) return [];
   const perBook = await query<{ user_id: string; book_id: string; title: string; slug: string; seconds: number }>(
     `select ls.user_id, ls.book_id, b.title, b.slug, sum(ls.seconds)::int as seconds
        from listen_sessions ls join books b on b.id = ls.book_id
       where ls.user_id = any($1::uuid[]) and ls.started_at > now() - make_interval(days => $2)
+        and ($3::text is null or b.kind = $3)
       group by ls.user_id, ls.book_id, b.title, b.slug
       order by seconds desc`,
-    [people.map((p) => p.id), days],
+    [people.map((p) => p.id), days, kind ?? null],
   );
   return people.map((p) => ({ ...p, top: perBook.filter((r) => r.user_id === p.id).slice(0, 3) }));
 }
