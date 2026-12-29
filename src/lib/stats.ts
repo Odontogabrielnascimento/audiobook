@@ -39,14 +39,15 @@ export async function ranking(days: number | null, { onlyPublished = false, limi
     .map((r) => ({ book: byId.get(r.book_id)!, seconds: r.seconds, plays: r.plays, listeners: r.listeners, done: doneBy.get(r.book_id) ?? 0 }));
 }
 
-export async function listenTotals(days: number | null) {
+export async function listenTotals(days: number | null, kind?: "audio" | "video") {
   return (await queryOne<{ seconds: number; plays: number; listeners: number }>(
     `select coalesce(sum(seconds), 0)::int as seconds,
             count(*) filter (where seconds >= 30)::int as plays,
             count(distinct user_id)::int as listeners
        from listen_sessions
-      where $1::int is null or started_at > now() - make_interval(days => $1::int)`,
-    [days],
+      where ($1::int is null or started_at > now() - make_interval(days => $1::int))
+        and ($2::text is null or book_id in (select id from books where kind = $2))`,
+    [days, kind ?? null],
   ))!;
 }
 
@@ -127,10 +128,13 @@ export async function dashboard(p: Period) {
       [days],
     ),
     listenTotals(days),
-    query<{ k: string; v: number }>(
-      `select to_char(started_at at time zone '${TZ}', '${fmtKey}') as k, (sum(seconds) / 60)::int as v
-         from listen_sessions where started_at > now() - make_interval(days => $1 + 31)
-        group by 1`,
+    // Minutos por dia/mes, separados em audiolivro e video
+    query<{ k: string; v: number; kind: string }>(
+      `select to_char(ls.started_at at time zone '${TZ}', '${fmtKey}') as k, (sum(ls.seconds) / 60)::int as v,
+              case when b.kind = 'video' then 'video' else 'audio' end as kind
+         from listen_sessions ls join books b on b.id = ls.book_id
+        where ls.started_at > now() - make_interval(days => $1 + 31)
+        group by 1, 3`,
       [days],
     ),
     query<{ k: string; v: string }>(
@@ -173,7 +177,8 @@ export async function dashboard(p: Period) {
       monthly: p === "12m",
       labels: keys,
       signups: fill(keys, signupsSeries),
-      minutes: fill(keys, listenSeries),
+      minutes: fill(keys, listenSeries.filter((r) => r.kind === "audio")),
+      videoMinutes: fill(keys, listenSeries.filter((r) => r.kind === "video")),
     },
     topBooks,
     listeners,

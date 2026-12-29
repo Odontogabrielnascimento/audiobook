@@ -113,6 +113,7 @@ export async function Dashboard({ period }: { period: Period }) {
   const totalClicks = d.clicks.reduce((a, c) => a + c.total, 0);
   const signupsTotal = d.series.signups.reduce((a, v) => a + v, 0);
   const minutesTotal = d.series.minutes.reduce((a, v) => a + v, 0);
+  const videoMinutesTotal = d.series.videoMinutes.reduce((a, v) => a + v, 0);
 
   return (
     <div className="mb-8 space-y-4">
@@ -140,8 +141,11 @@ export async function Dashboard({ period }: { period: Period }) {
         <Panel title={d.series.monthly ? "Novos cadastros por mês" : "Novos cadastros por dia"} sub={`${n(signupsTotal)} em ${periodLabel}`}>
           <Line values={d.series.signups} keys={d.series.labels} monthly={d.series.monthly} label="Novos cadastros" unit="cadastros" />
         </Panel>
-        <Panel title={d.series.monthly ? "Minutos ouvidos por mês" : "Minutos ouvidos por dia"} sub={`${n(minutesTotal)} minutos, somando todos os livros`}>
+        <Panel title={d.series.monthly ? "Minutos ouvidos por mês" : "Minutos ouvidos por dia"} sub={`${n(minutesTotal)} minutos de audiolivro`}>
           <Line values={d.series.minutes} keys={d.series.labels} monthly={d.series.monthly} label="Minutos ouvidos" unit="minutos" />
+        </Panel>
+        <Panel title={d.series.monthly ? "Minutos assistidos por mês" : "Minutos assistidos por dia"} sub={`${n(videoMinutesTotal)} minutos de vídeo`}>
+          <Line values={d.series.videoMinutes} keys={d.series.labels} monthly={d.series.monthly} label="Minutos assistidos" unit="minutos" />
         </Panel>
         <Panel title="Cliques nos botões de venda" sub={totalClicks ? `${pl(totalClicks, "clique", "cliques")} · livros com mais interesse` : undefined}>
           {d.clicks.length === 0 ? (

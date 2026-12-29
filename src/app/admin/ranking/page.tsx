@@ -8,12 +8,17 @@ export const metadata = { title: "Ranking" };
 const n = (v: number) => v.toLocaleString("pt-BR");
 const hm = (min: number) => (min >= 60 ? `${Math.floor(min / 60)}h${String(min % 60).padStart(2, "0")}` : `${min} min`);
 
-export default async function Ranking({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
+export default async function Ranking({ searchParams }: { searchParams: Promise<{ p?: string; tipo?: string }> }) {
   await requireAdmin();
-  const raw = (await searchParams).p;
+  const sp = await searchParams;
+  const raw = sp.p;
+  // Audiolivros e videos em rankings separados
+  const kind = sp.tipo === "video" ? "video" : "audio";
+  const isVideo = kind === "video";
+  const q = (o: { p?: string; tipo?: string }) => `?p=${o.p ?? p}${(o.tipo ?? kind) === "video" ? "&tipo=video" : ""}`;
   const p = ["7", "30", "90", "tudo"].includes(raw ?? "") ? raw! : "30";
   const days = p === "tudo" ? null : Number(p);
-  const [list, totals] = await Promise.all([ranking(days), listenTotals(days)]);
+  const [list, totals] = await Promise.all([ranking(days, { kind }), listenTotals(days, kind)]);
   const rows = list.map((r) => ({ book: r.book, min: Math.round(r.seconds / 60), plays: r.plays, people: r.listeners, done: r.done }));
   const total = { min: Math.round(totals.seconds / 60), plays: totals.plays, people: totals.listeners };
   const max = Math.max(rows[0]?.min ?? 1, 1);
@@ -23,22 +28,26 @@ export default async function Ranking({ searchParams }: { searchParams: Promise<
     <div className="container-page max-w-5xl py-8">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-semibold">Ranking de audição</h1>
-          <p className="mt-1 text-sm text-muted">Ordenado por minutos ouvidos. Só você vê estes números; na página inicial aparece apenas a posição.</p>
+          <h1 className="text-3xl font-semibold">{isVideo ? "Ranking de vídeos" : "Ranking de audição"}</h1>
+          <nav className="mt-3 flex gap-1 rounded-full border border-line bg-surface p-1 text-sm font-semibold">
+            <Link href={q({ tipo: "audio" })} className={`rounded-full px-4 py-1.5 ${!isVideo ? "bg-accent text-accent-ink" : "text-muted hover:text-ink"}`}>Audiolivros</Link>
+            <Link href={q({ tipo: "video" })} className={`rounded-full px-4 py-1.5 ${isVideo ? "bg-accent text-accent-ink" : "text-muted hover:text-ink"}`}>Vídeos</Link>
+          </nav>
+          <p className="mt-2 text-sm text-muted">Ordenado por minutos {isVideo ? "assistidos" : "ouvidos"}. Só você vê estes números; na página inicial aparece apenas a posição.</p>
         </div>
         <nav className="flex flex-wrap gap-1 rounded-full border border-line bg-surface p-1">
           {periods.map(([v, label]) => (
-            <Link key={v} href={`?p=${v}`} className={`rounded-full px-3 py-1.5 text-xs font-semibold ${p === v ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}>{label}</Link>
+            <Link key={v} href={q({ p: v })} className={`rounded-full px-3 py-1.5 text-xs font-semibold ${p === v ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}>{label}</Link>
           ))}
         </nav>
       </div>
 
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
-          ["Tempo ouvido", hm(total.min)],
+          [isVideo ? "Tempo assistido" : "Tempo ouvido", hm(total.min)],
           ["Reproduções", n(total.plays)],
-          ["Ouvintes diferentes", n(total.people)],
-          ["Média por ouvinte", total.people ? hm(Math.round(total.min / total.people)) : "—"],
+          [isVideo ? "Pessoas diferentes" : "Ouvintes diferentes", n(total.people)],
+          [isVideo ? "Média por pessoa" : "Média por ouvinte", total.people ? hm(Math.round(total.min / total.people)) : "—"],
         ].map(([label, value]) => (
           <div key={label} className="card p-4">
             <p className="text-xs text-muted">{label}</p>
@@ -48,18 +57,18 @@ export default async function Ranking({ searchParams }: { searchParams: Promise<
       </div>
 
       {rows.length === 0 ? (
-        <p className="card p-6 text-sm text-muted">Ainda não há audição registrada neste período. A contagem começou quando este ranking foi ao ar.</p>
+        <p className="card p-6 text-sm text-muted">{isVideo ? "Ainda não há vídeo assistido neste período." : "Ainda não há audição registrada neste período."} A contagem começou quando este ranking foi ao ar.</p>
       ) : (
       <div className="card overflow-hidden">
         <div className="hidden grid-cols-[2.5rem_1fr_7rem_6.5rem_6.5rem_6rem] gap-3 border-b border-line px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted md:grid">
-          <span>#</span><span>Livro</span><span className="text-right">Tempo</span><span className="text-right">Reproduções</span><span className="text-right">Ouvintes</span><span className="text-right">Concluíram</span>
+          <span>#</span><span>{isVideo ? "Série" : "Livro"}</span><span className="text-right">Tempo</span><span className="text-right">Reproduções</span><span className="text-right">{isVideo ? "Pessoas" : "Ouvintes"}</span><span className="text-right">Concluíram</span>
         </div>
         <ol className="divide-y divide-line">
           {rows.map((r, i) => (
             <li key={r.book.id} className="grid grid-cols-[2rem_3rem_1fr] items-center gap-3 px-4 py-3 md:grid-cols-[2.5rem_1fr_7rem_6.5rem_6.5rem_6rem]">
               <span className={`text-lg font-bold tabular-nums ${i < 3 ? "text-accent" : "text-muted"}`}>{i + 1}</span>
               <div className="contents md:flex md:min-w-0 md:items-center md:gap-3">
-                <Cover book={r.book} className="!w-12 !rounded" />
+                <Cover book={r.book} className={`${isVideo ? "!w-12 md:!w-20" : "!w-12"} !rounded`} />
                 <div className="min-w-0">
                   <Link href={`/livro/${r.book.slug}`} className="line-clamp-1 font-semibold hover:underline">{r.book.title}</Link>
                   <p className="truncate text-xs text-muted">{r.book.author}</p>
