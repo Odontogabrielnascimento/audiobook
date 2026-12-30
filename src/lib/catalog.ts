@@ -283,3 +283,11 @@ export function allBooksAlphabetical() {
 export function seasonName(b: { season_label?: string | null; series_position: number | null }) {
   return b.season_label?.trim() || (b.series_position ? `Temporada ${b.series_position}` : null);
 }
+
+// Video com um so episodio e filme: mostra "Filme" em vez de "1 episodio" e nao chama de serie
+export function isMovie(b: { kind?: string; chapter_count: number }) {
+  return b.kind === "video" && b.chapter_count === 1;
+}
+export function episodesLabel(b: { kind?: string; chapter_count: number }) {
+  return isMovie(b) ? "Filme" : `${b.chapter_count} ${b.chapter_count === 1 ? "episódio" : "episódios"}`;
+}

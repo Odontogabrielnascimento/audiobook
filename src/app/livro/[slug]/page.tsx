@@ -4,7 +4,7 @@ import { Cover, Stars } from "@/components/BookCard";
 import { Shelf } from "@/components/Shelf";
 import { getCurrentUser, hasAccess } from "@/lib/auth";
 import {
-  booksInSeries, categoriesOfBook, coverUrl, getBookBySlug, getShelfStatus, getUserRating, listChapters, seasonName,
+  booksInSeries, categoriesOfBook, coverUrl, getBookBySlug, getShelfStatus, getUserRating, listChapters, seasonName, episodesLabel, isMovie,
 } from "@/lib/catalog";
 import { formatDuration } from "@/lib/config";
 import { queryOne } from "@/lib/db";
@@ -79,7 +79,7 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
                 {book.series_name}{book.series_position ? ` · Volume ${book.series_position}` : ""}
               </Link>
             )}
-            {videoLook && <p className="mb-2 inline-block rounded-full bg-accent/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-accent">Série em vídeo</p>}
+            {videoLook && <p className="mb-2 inline-block rounded-full bg-accent/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-accent">{isMovie(book) ? "Filme" : "Série em vídeo"}</p>}
             <h1 className="mt-1 text-4xl font-semibold leading-[1.05] sm:text-5xl">{videoLook && book.series_name ? book.series_name : book.title}</h1>
             {videoLook && book.series_name && seasonName(book) && <p className="mt-1 text-lg font-semibold text-accent">{seasonName(book)}</p>}
             <p className="mt-2 text-lg text-ink/80">
@@ -87,7 +87,7 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
               {book.narrator && <> · Narração: {book.narrator}</>}
             </p>
             <div className="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-muted">
-              <span>{book.chapter_count} {book.kind === "video" ? (book.chapter_count === 1 ? "episódio" : "episódios") : book.chapter_count === 1 ? "faixa" : "faixas"} · {formatDuration(book.total_seconds)}</span>
+              <span>{book.kind === "video" ? episodesLabel(book) : `${book.chapter_count} ${book.chapter_count === 1 ? "faixa" : "faixas"}`} · {formatDuration(book.total_seconds)}</span>
               <Stars value={book.rating_avg} count={book.rating_count} />
             </div>
             {categories.length > 0 && (

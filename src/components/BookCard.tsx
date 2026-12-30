@@ -60,7 +60,7 @@ export function VideoCard({ book, subtitle }: { book: Book; subtitle?: string })
         <p className="truncate text-xs font-semibold text-accent">{book.season_label.trim()}</p>
       )}
       <p className="truncate text-xs text-muted">
-        {subtitle ?? `${book.chapter_count} ${book.chapter_count === 1 ? "episódio" : "episódios"}${book.total_seconds ? ` · ${formatDuration(book.total_seconds)}` : ""}`}
+        {subtitle ?? `${book.chapter_count === 1 ? "Filme" : `${book.chapter_count} episódios`}${book.total_seconds ? ` · ${formatDuration(book.total_seconds)}` : ""}`}
       </p>
     </Link>
   );

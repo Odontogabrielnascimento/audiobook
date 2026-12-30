@@ -19,7 +19,7 @@ import { TopTen } from "@/components/TopTen";
 import { topTenBooks } from "@/lib/stats";
 import { KindTabs, type Kind } from "@/components/KindTabs";
 import { newLook } from "@/lib/look";
-import { seasonName, type Book } from "@/lib/catalog";
+import { seasonName, episodesLabel, isMovie, type Book } from "@/lib/catalog";
 
 export const metadata = { title: "Início" };
 
@@ -80,13 +80,15 @@ export default async function Biblioteca({ searchParams }: { searchParams: Promi
   const videos = [...videoGroups.values()].slice(0, 24).map((g) => g.first);
   // Nas prateleiras de categoria cada cartao e uma temporada: mostra qual e, com os episodios dela
   const seasonInfo = (b: Book) =>
-    [seasonName(b), `${b.chapter_count} ${b.chapter_count === 1 ? "episódio" : "episódios"}`, b.total_seconds ? formatDuration(b.total_seconds) : null]
+    [seasonName(b), episodesLabel(b), b.total_seconds ? formatDuration(b.total_seconds) : null]
       .filter(Boolean).join(" · ");
   const videoInfo = (b: Book) => {
     const g = videoGroups.get(b.series_id ?? b.id);
-    if (!g || g.seasons < 2) return `${b.chapter_count} ${b.chapter_count === 1 ? "episódio" : "episódios"} · ${formatDuration(b.total_seconds)}`;
+    if (!g || g.seasons < 2) return `${episodesLabel(b)} · ${formatDuration(b.total_seconds)}`;
     return `${g.seasons} temporadas · ${g.episodes} episódios`;
   };
+  const hasMovies = videos.some(isMovie), hasSeries = videos.some((b) => !isMovie(b));
+  const videoShelfTitle = hasMovies && hasSeries ? "Filmes e séries" : hasMovies ? "Filmes" : "Séries em vídeo";
   const showVideos = look && kind !== "audio";
   const showAudio = kind !== "video";
   const byCategory = (await Promise.all(categories.map(async (c) => {
@@ -108,8 +110,9 @@ export default async function Biblioteca({ searchParams }: { searchParams: Promi
           description: b.description,
           coverUrl: coverUrl(b),
           video: b.kind === "video",
+          movie: isMovie(b),
           meta: (b.kind === "video"
-            ? [seasonName(b), `${b.chapter_count} ${b.chapter_count === 1 ? "episódio" : "episódios"}`, formatDuration(b.total_seconds)]
+            ? [seasonName(b), episodesLabel(b), formatDuration(b.total_seconds)]
             : [b.series_name && `${b.series_name}${b.series_position ? ` · Vol. ${b.series_position}` : ""}`, formatDuration(b.total_seconds)])
             .filter(Boolean)
             .join(" · "),
@@ -145,9 +148,9 @@ export default async function Biblioteca({ searchParams }: { searchParams: Promi
         </Row>
       )}
       <Shelf title={kind === "video" ? "Quero assistir" : look && kind === "tudo" ? "Minha lista" : "Quero ouvir"} eyebrow="Sua lista" href="/estante?aba=quero" books={wantList} />
-      {showVideos && kind === "tudo" && <Shelf title="Séries em vídeo" eyebrow="Para assistir" href="/biblioteca?tipo=video" hrefLabel="Ver todas" books={videos} subtitle={videoInfo} />}
+      {showVideos && kind === "tudo" && <Shelf title={videoShelfTitle} eyebrow="Para assistir" href="/biblioteca?tipo=video" hrefLabel="Ver todas" books={videos} subtitle={videoInfo} />}
       {!access && <div id="ouca-gratis" className="scroll-mt-20"><Shelf title={kind === "video" ? "Assista grátis" : "Ouça grátis"} eyebrow="Para conhecer" books={free} /></div>}
-      {kind === "video" && <Shelf title="Séries em vídeo" eyebrow="Para assistir" books={videos} subtitle={videoInfo} />}
+      {kind === "video" && <Shelf title={videoShelfTitle} eyebrow="Para assistir" books={videos} subtitle={videoInfo} />}
       {showAudio && showTop && <TopTen books={topAudio} />}
       {showAudio && <Shelf title={look ? "Novos audiolivros" : "Novidades"} eyebrow="Acabaram de chegar" books={recent} />}
       {kind === "tudo" && <Testimonials reviews={await featuredReviews(12)} />}

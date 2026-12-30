@@ -108,7 +108,7 @@ export function ChapterList({ book, chapters, access, loggedIn, subscribed, prog
           ))}
         </nav>
       )}
-      <h2 className="mb-4 text-2xl font-semibold">{video ? "Episódios" : "Faixas"}</h2>
+      <h2 className="mb-4 text-2xl font-semibold">{video ? (chapters.length === 1 && !seasons ? "Assistir" : "Episódios") : "Faixas"}</h2>
       {chapters.length > 0 && video && grid ? (
         <EpisodeGrid chapters={chapters} unlocked={unlocked} isFree={isFree} showFree={!subscribed && access === "sample"}
           href={(c, i) => (unlocked(i) ? `/assistir/${c.id}` : loggedIn ? "/assinar" : signupHref)}
