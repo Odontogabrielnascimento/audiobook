@@ -315,3 +315,7 @@ update books set slug = 'superbook-temporada-1'
 update books set slug = 'superbook-temporada-4'
  where slug = 'a-fuga-de-pedro-superbook-brasil-temporada-4-episodio-5-versao-hd-oficial' and kind = 'video'
    and not exists (select 1 from books where slug = 'superbook-temporada-4');
+
+-- Correcao de titulo: "Torre de Babe" -> "Torre de Babel" (Superbook T3 Ep 2), a pedido do admin
+update chapters set title = regexp_replace(title, 'Torre de Babe([^l]|$)', 'Torre de Babel\1')
+ where title ~ 'Torre de Babe([^l]|$)';
