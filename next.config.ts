@@ -13,6 +13,9 @@ const nextConfig: NextConfig = {
         destination: "https://www.sarcaplay.com.br/:path",
         permanent: false,
       },
+      // Enderecos antigos das temporadas do Superbook (links ja compartilhados continuam funcionando)
+      { source: "/livro/rascunho", destination: "/livro/superbook-temporada-1", permanent: true },
+      { source: "/livro/a-fuga-de-pedro-superbook-brasil-temporada-4-episodio-5-versao-hd-oficial", destination: "/livro/superbook-temporada-4", permanent: true },
     ];
   },
 };

@@ -308,3 +308,10 @@ alter table books add column if not exists season_label text;
 alter table ratings add column if not exists comment text;
 alter table ratings add column if not exists hidden boolean not null default false;
 create index if not exists ratings_comment_idx on ratings (updated_at desc) where comment is not null and not hidden;
+
+-- Endereco das temporadas 1 e 4 do Superbook (pedido do admin em 30/12/2026); so troca se o novo endereco estiver livre
+update books set slug = 'superbook-temporada-1'
+ where slug = 'rascunho' and kind = 'video' and not exists (select 1 from books where slug = 'superbook-temporada-1');
+update books set slug = 'superbook-temporada-4'
+ where slug = 'a-fuga-de-pedro-superbook-brasil-temporada-4-episodio-5-versao-hd-oficial' and kind = 'video'
+   and not exists (select 1 from books where slug = 'superbook-temporada-4');
