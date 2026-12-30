@@ -333,3 +333,16 @@ update books set title = replace(title, 'Transformacao', 'Transformação') wher
 -- So preenche se o livro ainda nao tiver venda configurada (nao sobrescreve o que for feito no Admin depois).
 update books set author_sale = true, author_whatsapp = '5535997734256'
  where slug = 'lealdade-e-deslealdade' and not author_sale and author_whatsapp is null;
+
+-- Botao "Adquira o livro fisico ou o PDF" com o WhatsApp do admin nos demais audiolivros (pedido de 30/12/2026).
+-- Ficam de fora: livros do Pr. Marcio Vilas Boas, Maturidade e as Biblias em audio. Roda uma vez so (marcador em site_settings)
+-- e nunca sobrescreve livro que ja tenha venda configurada.
+do $$ begin
+  if not exists (select 1 from site_settings where key = 'mig_whatsapp_livros_2026_12') then
+    update books set author_sale = true, author_whatsapp = '5535997734256'
+     where kind = 'audio' and not author_sale and author_whatsapp is null
+       and author not ilike '%Vilas Boas%' and author not ilike '%Sociedade B%blica%' and title not ilike 'Maturidade%'
+       and slug in ('a-divina-revelacao-do-inferno','a-formacao-de-um-discipulo','a-quarta-dimensao','a-raiz-de-rejeicao','alianca-de-sangue','amplie-o-seu-ministerio-com-milagres-e-manifestacoes-do-espirito-santo','ao-que-tem-ser-lhe-a-dado-e-ao-que-nao-tem-ate-o-que-tem-ser-lhe-a-tirado','aqueles-que-acusam-voce','aqueles-que-deixam-voce','aqueles-que-honram-voce','aqueles-que-nao-conhecem','aqueles-que-sao-filhos-perigosos','aqueles-que-sao-ofendidos','aqueles-que-sao-orgulhosos','aqueles-que-se-esquecem','bom-dia-espirito-santo','campo-de-batalha-da-mente','cartas-de-um-diabo-a-seu-aprendiz','celebracao-da-disciplina','como-comecar-uma-igreja','como-posso-dizer-obrigdo','como-se-tornar-um-cristao-inutil','como-viver-acima-da-mediocridade','ego-transformado','espiritos-sedutores-e-doutrinas-de-demonios','eu-meu-pavio-curto-e-deus','filha-voce-pode','guia-para-batalhas-espirituais','historia-do-avivamento-da-rua-azusa','nada-me-faltara','o-avivamento-no-pais-de-gales','o-deus-que-destroi-sonhos','o-esplendor-de-deus','o-peregrino','o-privilegio','o-tempo-esta-se-esgotando','o-vinho-novo-e-melhor','os-dez-principais-erros-que-os-pastores-cometem','os-dons-e-o-poder-do-espirito-santo-em-acao','paixao-pelas-almas','paulo-o-pastor','por-que-poucos-sao-escolhidos','pronto-aos-20','saqueando-o-inferno-volume-1','se-fiel-ate-a-morte','transforme-o-seu-ministerio-pastoral');
+    insert into site_settings (key, value) values ('mig_whatsapp_livros_2026_12', 'feito');
+  end if;
+end $$;
