@@ -61,7 +61,7 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
         <div className="absolute inset-0 bg-gradient-to-b from-paper/30 via-paper/70 to-paper" />
       </div>
       <div className="container-page pt-8">
-        <div className={`grid gap-8 ${book.kind === "video" ? "md:items-start md:grid-cols-[420px_1fr]" : "md:items-end md:grid-cols-[260px_1fr]"}`}>
+        <div className={`grid gap-8 ${book.kind === "video" ? "md:items-start md:grid-cols-[420px_1fr]" : "md:items-start md:grid-cols-[260px_1fr]"}`}>
           <div className={`mx-auto w-full md:max-w-none ${book.kind === "video" ? "max-w-[420px]" : "max-w-[220px]"}`}>
             <div className="relative">
               <Cover book={book} className="!rounded-xl shadow-2xl shadow-black/60" />

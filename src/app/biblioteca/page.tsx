@@ -87,8 +87,7 @@ export default async function Biblioteca({ searchParams }: { searchParams: Promi
     if (!g || g.seasons < 2) return `${episodesLabel(b)} · ${formatDuration(b.total_seconds)}`;
     return `${g.seasons} temporadas · ${g.episodes} episódios`;
   };
-  const hasMovies = videos.some(isMovie), hasSeries = videos.some((b) => !isMovie(b));
-  const videoShelfTitle = hasMovies && hasSeries ? "Filmes e séries" : hasMovies ? "Filmes" : "Séries em vídeo";
+  const movies = videos.filter(isMovie), seriesV = videos.filter((b) => !isMovie(b));
   const showVideos = look && kind !== "audio";
   const showAudio = kind !== "video";
   const byCategory = (await Promise.all(categories.map(async (c) => {
@@ -148,9 +147,11 @@ export default async function Biblioteca({ searchParams }: { searchParams: Promi
         </Row>
       )}
       <Shelf title={kind === "video" ? "Quero assistir" : look && kind === "tudo" ? "Minha lista" : "Quero ouvir"} eyebrow="Sua lista" href="/estante?aba=quero" books={wantList} />
-      {showVideos && kind === "tudo" && <Shelf title={videoShelfTitle} eyebrow="Para assistir" href="/biblioteca?tipo=video" hrefLabel="Ver todas" books={videos} subtitle={videoInfo} />}
+      {showVideos && kind === "tudo" && seriesV.length > 0 && <Shelf title="Séries em vídeo" eyebrow="Para assistir" href="/biblioteca?tipo=video" hrefLabel="Ver todas" books={seriesV} subtitle={videoInfo} />}
+      {showVideos && kind === "tudo" && movies.length > 0 && <Shelf title="Filmes" eyebrow="Para assistir" href="/biblioteca?tipo=video" hrefLabel="Ver todos" books={movies} subtitle={videoInfo} />}
       {!access && <div id="ouca-gratis" className="scroll-mt-20"><Shelf title={kind === "video" ? "Assista grátis" : "Ouça grátis"} eyebrow="Para conhecer" books={free} /></div>}
-      {kind === "video" && <Shelf title={videoShelfTitle} eyebrow="Para assistir" books={videos} subtitle={videoInfo} />}
+      {kind === "video" && seriesV.length > 0 && <Shelf title="Séries em vídeo" eyebrow="Para assistir" books={seriesV} subtitle={videoInfo} />}
+      {kind === "video" && movies.length > 0 && <Shelf title="Filmes" eyebrow="Para assistir" books={movies} subtitle={videoInfo} />}
       {showAudio && showTop && <TopTen books={topAudio} />}
       {showAudio && <Shelf title={look ? "Novos audiolivros" : "Novidades"} eyebrow="Acabaram de chegar" books={recent} />}
       {kind === "tudo" && <Testimonials reviews={await featuredReviews(12)} />}

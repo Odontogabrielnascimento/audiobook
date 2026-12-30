@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { WideImage } from "./WideImage";
-import { coverUrl, seasonName, type Book } from "@/lib/catalog";
+import { coverUrl, episodesLabel, seasonName, type Book } from "@/lib/catalog";
 import { formatDuration } from "@/lib/config";
 
 // Audiolivro: capa vertical (2:3). Video: capa larga (16:9), do tamanho da miniatura da Bunny, sem corte
@@ -60,7 +60,7 @@ export function VideoCard({ book, subtitle }: { book: Book; subtitle?: string })
         <p className="truncate text-xs font-semibold text-accent">{book.season_label.trim()}</p>
       )}
       <p className="truncate text-xs text-muted">
-        {subtitle ?? `${book.chapter_count === 1 ? "Filme" : `${book.chapter_count} episódios`}${book.total_seconds ? ` · ${formatDuration(book.total_seconds)}` : ""}`}
+        {subtitle ?? `${episodesLabel(book)}${book.total_seconds ? ` · ${formatDuration(book.total_seconds)}` : ""}`}
       </p>
     </Link>
   );

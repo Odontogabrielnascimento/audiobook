@@ -14,6 +14,7 @@ type Book = {
   series_id?: string | null;
   series_position?: number | null;
   season_label?: string | null;
+  video_format?: string | null;
   featured?: boolean;
   access?: "subscribers" | "sample" | "free";
   author_sale?: boolean;
@@ -119,6 +120,18 @@ export function BookForm({ action, book, submitLabel, categories, series, select
           </div>
         )}
       </div>
+
+      {kind === "video" && (
+        <div>
+          <label className="label" htmlFor="video_format">É filme ou série?</label>
+          <select id="video_format" name="video_format" className="input" defaultValue={book?.video_format ?? ""}>
+            <option value="">Automático (1 episódio = filme)</option>
+            <option value="movie">Filme</option>
+            <option value="series">Série</option>
+          </select>
+          <p className="mt-1 text-xs text-muted">Define a prateleira (Filmes ou Séries em vídeo) e se o site mostra “Filme” ou o número de episódios.</p>
+        </div>
+      )}
 
       <fieldset>
         <legend className="label">Quem pode ouvir</legend>

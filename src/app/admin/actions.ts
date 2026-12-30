@@ -98,6 +98,10 @@ async function saveTaxonomy(bookId: string, form: FormData) {
     ["subscribers", "sample", "free"].includes(access) ? access : "subscribers",
   ]);
 
+  if (form.has("video_format")) {
+    const fmt = String(form.get("video_format"));
+    await query("update books set video_format = $2 where id = $1", [bookId, fmt === "movie" || fmt === "series" ? fmt : null]);
+  }
   const pos = Number(form.get("series_position"));
   const label = String(form.get("season_label") ?? "").trim().slice(0, 80);
   await query("update books set series_id = $2, series_position = $3, season_label = $4 where id = $1", [

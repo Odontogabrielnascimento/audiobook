@@ -16,6 +16,7 @@ export type Book = {
   series_id: string | null;
   series_position: number | null;
   season_label: string | null;
+  video_format: string | null;
   series_name: string | null;
   series_slug: string | null;
   total_seconds: number;
@@ -57,7 +58,7 @@ export function coverUrl(b: { id: string; cover_key: string | null }) {
 const BOOK_SELECT = `
   select b.id, b.kind, b.slug, b.title, b.author, b.narrator, b.description, b.cover_key, b.published, b.featured, b.access,
          b.author_sale, b.author_whatsapp, b.course_sale, b.store_sale, b.store_url,
-         b.series_id, b.series_position, b.season_label, s.name as series_name, s.slug as series_slug,
+         b.series_id, b.series_position, b.season_label, b.video_format, s.name as series_name, s.slug as series_slug,
          coalesce(c.total_seconds, 0)::int as total_seconds,
          coalesce(c.chapter_count, 0)::int as chapter_count,
          r.rating_avg::float as rating_avg,
@@ -285,9 +286,11 @@ export function seasonName(b: { season_label?: string | null; series_position: n
 }
 
 // Video com um so episodio e filme: mostra "Filme" em vez de "1 episodio" e nao chama de serie
-export function isMovie(b: { kind?: string; chapter_count: number }) {
-  return b.kind === "video" && b.chapter_count === 1;
+type Fmt = { kind?: string; chapter_count: number; video_format?: string | null };
+export function isMovie(b: Fmt) {
+  if (b.kind !== "video") return false;
+  return b.video_format ? b.video_format === "movie" : b.chapter_count === 1;
 }
-export function episodesLabel(b: { kind?: string; chapter_count: number }) {
-  return isMovie(b) ? "Filme" : `${b.chapter_count} ${b.chapter_count === 1 ? "episódio" : "episódios"}`;
+export function episodesLabel(b: Fmt) {
+  return isMovie(b) && b.chapter_count === 1 ? "Filme" : isMovie(b) ? `Filme em ${b.chapter_count} partes` : `${b.chapter_count} ${b.chapter_count === 1 ? "episódio" : "episódios"}`;
 }

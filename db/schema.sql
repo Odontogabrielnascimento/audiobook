@@ -319,3 +319,12 @@ update books set slug = 'superbook-temporada-4'
 -- Correcao de titulo: "Torre de Babe" -> "Torre de Babel" (Superbook T3 Ep 2), a pedido do admin
 update chapters set title = regexp_replace(title, 'Torre de Babe([^l]|$)', 'Torre de Babel\1')
  where title ~ 'Torre de Babe([^l]|$)';
+
+-- Video: filme ou serie, marcado no Admin (vazio = automatico: um episodio e filme)
+alter table books add column if not exists video_format text;
+do $$ begin
+  alter table books add constraint books_video_format_chk check (video_format in ('movie', 'series'));
+exception when duplicate_object then null; end $$;
+
+-- Acentos no titulo de A Forja, a pedido do admin
+update books set title = replace(title, 'Transformacao', 'Transformação') where title like '%Poder da Transformacao%';
