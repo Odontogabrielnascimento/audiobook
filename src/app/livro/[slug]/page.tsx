@@ -130,6 +130,7 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
         />
       </div>
 
+      <div className="container-page">
       <ReviewSection
         bookId={book.id}
         avg={book.rating_avg}
@@ -141,6 +142,7 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
         video={book.kind === "video"}
         myId={user?.id ?? null}
       />
+      </div>
 
       {!videoLook && otherVolumes.length > 0 && (
         <div className="mt-12">
