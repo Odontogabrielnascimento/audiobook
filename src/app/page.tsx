@@ -9,6 +9,8 @@ import { OfferBanner } from "@/components/OfferBanner";
 import { MissionCard } from "@/components/MissionCard";
 import { BookGrid } from "@/components/BookCard";
 import { newLookForAll } from "@/lib/look";
+import { featuredReviews } from "@/lib/reviews";
+import { Testimonials } from "@/components/Testimonials";
 
 const FEATURES = [
   ["Todo o catálogo", "Ouça quantos livros quiser, sem limite de horas."],
@@ -27,7 +29,7 @@ const FEATURES_VIDEO = [
 export default async function Home() {
   const user = await getCurrentUser();
   if (user) redirect("/biblioteca");
-  const [allBooks, hero, withVideo] = await Promise.all([listBooks({ limit: 40 }), heroImageUrl(), newLookForAll()]);
+  const [allBooks, hero, withVideo, reviews] = await Promise.all([listBooks({ limit: 40 }), heroImageUrl(), newLookForAll(), featuredReviews(12)]);
   // Com a estetica nova ligada, a apresentacao fala tambem dos videos; a grade mostra livros e videos separados
   const books = withVideo ? allBooks : allBooks.slice(0, 12);
   const features = withVideo ? FEATURES_VIDEO : FEATURES;
@@ -80,6 +82,8 @@ export default async function Home() {
           )}
         </section>
       )}
+
+      <Testimonials reviews={reviews} />
 
       <div className="container-page pb-12"><MissionCard /></div>
 

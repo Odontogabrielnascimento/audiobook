@@ -172,6 +172,34 @@ export async function Dashboard({ period }: { period: Period }) {
           </ul>
           )}
         </Panel>
+        <Panel title="Últimos assinantes" sub="Os 10 mais recentes, com o tipo de assinatura">
+          {d.lastSubs.length === 0 ? (
+            <p className="text-sm text-muted">Nenhum assinante ainda.</p>
+          ) : (
+            <ol className="divide-y divide-line">
+              {d.lastSubs.map((s, i) => (
+                <li key={`${s.via}-${s.email}`} className="flex items-baseline justify-between gap-3 py-2 first:pt-0">
+                  <div className="min-w-0">
+                    {s.id ? (
+                      <Link href={`/admin/usuarios/${s.id}`} className="truncate text-sm font-semibold hover:underline">{s.name || s.email}</Link>
+                    ) : <p className="truncate text-sm font-semibold">{s.name || s.email}</p>}
+                    <p className="truncate text-xs text-muted">
+                      {s.email} · {s.via === "hotmart" ? "Hotmart" : s.billing === "PIX" ? "Pix" : "Cartão"}
+                      {s.coupon ? ` · cupom ${s.coupon}` : ""}
+                      {s.status === "overdue" ? " · em atraso" : s.status === "canceled" ? " · cancelada" : ""}
+                    </p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${s.plan === "yearly" ? "bg-accent text-accent-ink" : "bg-white/10"}`}>
+                      {s.plan === "yearly" ? "Anual" : s.plan === "monthly" ? "Mensal" : "—"}
+                    </span>
+                    <p className="mt-1 text-xs text-muted tabular-nums">{s.at.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "2-digit" })}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          )}
+        </Panel>
         <RankPanel title="Livros mais ouvidos" sub={`Por minutos ouvidos em ${periodLabel}`} rows={d.topBooks} who="ouvinte" whoPl="ouvintes" empty="Ainda não há audição registrada neste período." />
         <PeoplePanel title="Quem mais ouve" sub={`Minutos de audiolivro por pessoa em ${periodLabel}`} people={d.listeners} unit="livro" unitPl="livros" empty="Ainda não há audição registrada neste período." />
         <RankPanel title="Vídeos mais assistidos" sub={`Por minutos assistidos em ${periodLabel}`} rows={d.topVideos} who="pessoa" whoPl="pessoas" empty="Ainda não há vídeo assistido neste período." />

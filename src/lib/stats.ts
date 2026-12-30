@@ -160,9 +160,10 @@ export async function dashboard(p: Period) {
     topListeners(days, 10, "audio"),
   ]);
   // Videos a parte: mais assistidos e quem mais assiste
-  const [topVideos, watchers] = await Promise.all([
+  const [topVideos, watchers, lastSubs] = await Promise.all([
     ranking(days, { limit: 8, kind: "video" }),
     topListeners(days, 10, "video"),
+    recentSubscribers(10),
   ]);
   const cb = new Map(clickBooks.map((b) => [b.id, b]));
 
@@ -184,6 +185,7 @@ export async function dashboard(p: Period) {
     listeners,
     topVideos,
     watchers,
+    lastSubs,
     clicks: clicks.filter((c) => cb.has(c.book_id)).map((c) => ({ book: cb.get(c.book_id)!, store: c.store, author: c.author, course: c.course, total: c.store + c.author + c.course })),
   };
 }
@@ -212,4 +214,21 @@ export async function topListeners(days: number, limit = 10, kind?: "audio" | "v
     [people.map((p) => p.id), days, kind ?? null],
   );
   return people.map((p) => ({ ...p, top: perBook.filter((r) => r.user_id === p.id).slice(0, 3) }));
+}
+
+// Ultimos assinantes: quem ja pagou ao menos uma vez (Asaas) ou recebeu acesso pela Hotmart, do mais recente
+export type RecentSub = { id: string | null; name: string | null; email: string; plan: string | null; via: "asaas" | "hotmart"; billing: string | null; status: string; coupon: string | null; at: Date };
+export async function recentSubscribers(limit = 10) {
+  return query<RecentSub>(
+    `select * from (
+       select u.id, u.name, u.email, s.plan, 'asaas' as via, s.billing_type as billing, s.status, s.coupon_code as coupon, s.created_at as at
+         from subscriptions s join users u on u.id = s.user_id and u.deleted_at is null and u.role = 'user'
+        where s.access_until is not null
+       union all
+       select u.id, coalesce(u.name, h.name) as name, h.email, h.plan, 'hotmart', null, h.status, null, h.created_at
+         from hotmart_access h left join users u on lower(u.email) = lower(h.email) and u.deleted_at is null
+        where h.access_until is not null
+     ) x order by at desc limit $1`,
+    [limit],
+  );
 }

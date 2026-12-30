@@ -45,3 +45,24 @@ export async function rateBook(bookId: string, stars: number) {
   revalidatePath(`/livro/${slug}`);
   return { ok: true };
 }
+
+// Avaliacao com comentario (so assinantes). Comentario vazio apaga o texto e mantem a nota.
+export async function saveReview(bookId: string, stars: number, comment: string) {
+  const user = await getCurrentUser();
+  if (!user || !UUID.test(bookId)) return { error: "Faça login para avaliar." };
+  if (!(await hasAccess(user))) return { error: "Apenas assinantes podem avaliar." };
+  const n = Math.round(stars);
+  if (n < 1 || n > 5) return { error: "Escolha de 1 a 5 estrelas." };
+  const text = comment.replace(/\s+\n/g, "\n").trim().slice(0, 800);
+  const slug = await bookSlug(bookId);
+  if (!slug) return { error: "Livro não encontrado." };
+  await query(
+    `insert into ratings (user_id, book_id, stars, comment) values ($1, $2, $3, $4)
+     on conflict (user_id, book_id) do update set stars = excluded.stars, comment = excluded.comment, updated_at = now()`,
+    [user.id, bookId, n, text || null],
+  );
+  revalidatePath(`/livro/${slug}`);
+  revalidatePath("/");
+  revalidatePath("/biblioteca");
+  return { ok: true };
+}

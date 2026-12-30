@@ -12,6 +12,8 @@ import { config, formatBRL, formatDuration } from "@/lib/config";
 import { OfferBanner } from "@/components/OfferBanner";
 import { WelcomeNotice } from "@/components/WelcomeNotice";
 import { MissionCard } from "@/components/MissionCard";
+import { Testimonials } from "@/components/Testimonials";
+import { featuredReviews } from "@/lib/reviews";
 import { getAnnualOffer } from "@/lib/plans";
 import { TopTen } from "@/components/TopTen";
 import { topTenBooks } from "@/lib/stats";
@@ -148,6 +150,7 @@ export default async function Biblioteca({ searchParams }: { searchParams: Promi
       {kind === "video" && <Shelf title="Séries em vídeo" eyebrow="Para assistir" books={videos} subtitle={videoInfo} />}
       {showAudio && showTop && <TopTen books={topAudio} />}
       {showAudio && <Shelf title={look ? "Novos audiolivros" : "Novidades"} eyebrow="Acabaram de chegar" books={recent} />}
+      {kind === "tudo" && <Testimonials reviews={await featuredReviews(12)} />}
       {showAudio && <div className="container-page mb-12"><MissionCard /></div>}
       {showAudio && !showTop && <Shelf title="Mais ouvidos" eyebrow="Em alta" books={popular} />}
       {byCategory.map(({ c, books }) => (

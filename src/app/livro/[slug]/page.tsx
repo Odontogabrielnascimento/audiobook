@@ -12,6 +12,8 @@ import { BookActions } from "../BookActions";
 import { ChapterList } from "./ChapterList";
 import { BuyButtons } from "@/components/BuyButtons";
 import { newLook } from "@/lib/look";
+import { bookReviews, myReview } from "@/lib/reviews";
+import { ReviewSection } from "../ReviewSection";
 import { bunnyCdnHost } from "@/lib/video";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
@@ -40,6 +42,7 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
     user ? getUserRating(user.id, book.id) : Promise.resolve(null),
   ]);
   const otherVolumes = seriesBooks.filter((b) => b.id !== book.id);
+  const [reviews, mine] = await Promise.all([bookReviews(book.id), user ? myReview(user.id, book.id) : Promise.resolve(null)]);
   // Estetica nova para series em video: temporadas em abas e episodios em grade
   const videoLook = book.kind === "video" && (await newLook(user));
   const seasons = videoLook ? seriesBooks.filter((b) => b.kind === "video" && (b.published || user?.role === "admin")) : [];
@@ -97,7 +100,8 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
               </div>
             )}
             <div className="mt-5">
-              <BookActions bookId={book.id} loggedIn={!!user} canRate={access} shelf={shelf} myRating={myRating} video={book.kind === "video"} />
+              <BookActions bookId={book.id} loggedIn={!!user} canRate={false} shelf={shelf} myRating={myRating} video={book.kind === "video"} />
+              {access && <a href="#avaliacoes" className="mt-2 inline-block text-sm font-semibold text-accent underline">{myRating ? "Ver ou editar sua avaliação" : "Avaliar e comentar"}</a>}
             </div>
             <BuyButtons
               bookId={book.id}
@@ -125,6 +129,18 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
           seasons={seasons.length > 1 ? seasons.map((s) => ({ slug: s.slug, label: seasonName(s) ?? s.title, current: s.id === book.id })) : undefined}
         />
       </div>
+
+      <ReviewSection
+        bookId={book.id}
+        avg={book.rating_avg}
+        count={book.rating_count}
+        reviews={reviews.map((r) => ({ user_id: r.user_id, stars: r.stars, comment: r.comment, name: r.name, updated_at: r.updated_at.toISOString() }))}
+        canReview={access}
+        loggedIn={!!user}
+        mine={mine}
+        video={book.kind === "video"}
+        myId={user?.id ?? null}
+      />
 
       {!videoLook && otherVolumes.length > 0 && (
         <div className="mt-12">

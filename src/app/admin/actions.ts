@@ -658,3 +658,12 @@ export async function setNewLook(on: boolean) {
   await setSetting("estetica_nova", on ? "on" : null);
   revalidatePath("/", "layout");
 }
+
+// ===== Comentarios: ocultar ou mostrar de novo (nada e apagado) =====
+export async function setReviewHidden(userId: string, bookId: string, hidden: boolean) {
+  await requireAdmin();
+  if (!UUID.test(userId) || !UUID.test(bookId)) return;
+  await query("update ratings set hidden = $3 where user_id = $1 and book_id = $2", [userId, bookId, hidden]);
+  revalidatePath("/admin/comentarios");
+  revalidatePath("/", "layout");
+}

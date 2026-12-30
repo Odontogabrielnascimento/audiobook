@@ -303,3 +303,8 @@ exception when duplicate_object then null; end $$;
 
 -- Nome opcional da temporada de uma serie em video (ex.: nome do entrevistado)
 alter table books add column if not exists season_label text;
+
+-- Avaliacao com comentario: o assinante escreve junto com a nota; o admin pode ocultar
+alter table ratings add column if not exists comment text;
+alter table ratings add column if not exists hidden boolean not null default false;
+create index if not exists ratings_comment_idx on ratings (updated_at desc) where comment is not null and not hidden;

@@ -11,6 +11,7 @@ const ITEMS: [string, string][] = [
   ["/admin/planos", "Planos"],
   ["/admin/ranking", "Ranking"],
   ["/admin/categorias", "Categorias"],
+  ["/admin/comentarios", "Comentários"],
   ["/admin/aparencia", "Aparência"],
 ];
 
