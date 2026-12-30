@@ -328,3 +328,8 @@ exception when duplicate_object then null; end $$;
 
 -- Acentos no titulo de A Forja, a pedido do admin
 update books set title = replace(title, 'Transformacao', 'Transformação') where title like '%Poder da Transformacao%';
+
+-- Teste pedido pelo admin (30/12/2026): botao "Adquira o livro fisico ou o PDF" so em Lealdade e deslealdade, com o WhatsApp dele.
+-- So preenche se o livro ainda nao tiver venda configurada (nao sobrescreve o que for feito no Admin depois).
+update books set author_sale = true, author_whatsapp = '5535997734256'
+ where slug = 'lealdade-e-deslealdade' and not author_sale and author_whatsapp is null;
