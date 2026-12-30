@@ -76,6 +76,10 @@ export default async function Biblioteca({ searchParams }: { searchParams: Promi
     }
   }
   const videos = [...videoGroups.values()].slice(0, 24).map((g) => g.first);
+  // Nas prateleiras de categoria cada cartao e uma temporada: mostra qual e, com os episodios dela
+  const seasonInfo = (b: Book) =>
+    [seasonName(b), `${b.chapter_count} ${b.chapter_count === 1 ? "episódio" : "episódios"}`, b.total_seconds ? formatDuration(b.total_seconds) : null]
+      .filter(Boolean).join(" · ");
   const videoInfo = (b: Book) => {
     const g = videoGroups.get(b.series_id ?? b.id);
     if (!g || g.seasons < 2) return `${b.chapter_count} ${b.chapter_count === 1 ? "episódio" : "episódios"} · ${formatDuration(b.total_seconds)}`;
@@ -147,7 +151,7 @@ export default async function Biblioteca({ searchParams }: { searchParams: Promi
       {showAudio && <div className="container-page mb-12"><MissionCard /></div>}
       {showAudio && !showTop && <Shelf title="Mais ouvidos" eyebrow="Em alta" books={popular} />}
       {byCategory.map(({ c, books }) => (
-        <Shelf key={c.id} title={c.name} href={`/categoria/${c.slug}`} books={books} subtitle={kind === "video" ? videoInfo : undefined} />
+        <Shelf key={c.id} title={c.name} href={`/categoria/${c.slug}`} books={books} subtitle={kind === "video" ? seasonInfo : undefined} />
       ))}
     </div>
   );
